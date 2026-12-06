@@ -1,0 +1,19 @@
+[toolchain]
+anchor_version = "1.2.2"
+
+[features]
+resolution = true
+skip-lint = false
+
+[programs.localnet]
+owoda_safelock = "9b9JDAhacTsWhrXCJJoQN2dt3FfbjWtXB4qr868iktCn"
+
+[programs.devnet]
+owoda_safelock = "9b9JDAhacTsWhrXCJJoQN2dt3FfbjWtXB4qr868iktCn"
+
+[provider]
+cluster = "devnet"
+wallet = "~/.config/solana/id.json"
+
+[scripts]
+test = "echo 'Run cargo test or anchor test'"

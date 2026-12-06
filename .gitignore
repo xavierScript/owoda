@@ -18,6 +18,8 @@ build/
 .expo/
 .next/
 out/
+target/
+.anchor/
 android/app/build/
 ios/build/
 *.apk

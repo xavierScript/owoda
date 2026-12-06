@@ -1,0 +1,435 @@
+{
+  "address": "9b9JDAhacTsWhrXCJJoQN2dt3FfbjWtXB4qr868iktCn",
+  "metadata": {
+    "name": "owoda_safelock",
+    "version": "0.1.0",
+    "spec": "0.1.0",
+    "description": "Non-custodial time-locked Solana savings vaults for Owoda"
+  },
+  "instructions": [
+    {
+      "name": "create_lock",
+      "docs": [
+        "Creates a non-custodial time-locked SOL savings vault PDA owned solely by `owner`."
+      ],
+      "discriminator": [
+        171,
+        216,
+        92,
+        167,
+        165,
+        8,
+        153,
+        90
+      ],
+      "accounts": [
+        {
+          "name": "owner",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  97,
+                  102,
+                  101,
+                  108,
+                  111,
+                  99,
+                  107
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "owner"
+              },
+              {
+                "kind": "arg",
+                "path": "vault_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "vault_id",
+          "type": "u64"
+        },
+        {
+          "name": "label",
+          "type": "string"
+        },
+        {
+          "name": "target_ngn",
+          "type": "u64"
+        },
+        {
+          "name": "unlock_at",
+          "type": "i64"
+        },
+        {
+          "name": "initial_lamports",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "deposit_lock",
+      "docs": [
+        "Adds additional SOL lamports to an existing SafeLock vault owned by `owner`."
+      ],
+      "discriminator": [
+        90,
+        43,
+        86,
+        52,
+        220,
+        191,
+        182,
+        1
+      ],
+      "accounts": [
+        {
+          "name": "owner",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "vault"
+          ]
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  97,
+                  102,
+                  101,
+                  108,
+                  111,
+                  99,
+                  107
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "owner"
+              },
+              {
+                "kind": "account",
+                "path": "vault.vault_id",
+                "account": "SolSafeLock"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "amount_lamports",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "withdraw_lock",
+      "docs": [
+        "Releases all locked SOL + rent back to `owner` and closes the PDA once `unlock_at` has passed."
+      ],
+      "discriminator": [
+        81,
+        157,
+        253,
+        160,
+        94,
+        29,
+        90,
+        143
+      ],
+      "accounts": [
+        {
+          "name": "owner",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "vault"
+          ]
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  97,
+                  102,
+                  101,
+                  108,
+                  111,
+                  99,
+                  107
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "owner"
+              },
+              {
+                "kind": "account",
+                "path": "vault.vault_id",
+                "account": "SolSafeLock"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    }
+  ],
+  "accounts": [
+    {
+      "name": "SolSafeLock",
+      "discriminator": [
+        162,
+        167,
+        26,
+        21,
+        174,
+        209,
+        3,
+        176
+      ]
+    }
+  ],
+  "events": [
+    {
+      "name": "SafeLockCreated",
+      "discriminator": [
+        48,
+        217,
+        87,
+        187,
+        35,
+        177,
+        253,
+        80
+      ]
+    },
+    {
+      "name": "SafeLockDeposited",
+      "discriminator": [
+        80,
+        96,
+        11,
+        136,
+        22,
+        206,
+        154,
+        148
+      ]
+    },
+    {
+      "name": "SafeLockWithdrawn",
+      "discriminator": [
+        125,
+        189,
+        223,
+        2,
+        227,
+        153,
+        199,
+        206
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "EmptyLabel",
+      "msg": "Savings label cannot be empty."
+    },
+    {
+      "code": 6001,
+      "name": "LabelTooLong",
+      "msg": "Savings label must be 32 bytes or fewer."
+    },
+    {
+      "code": 6002,
+      "name": "InvalidAmount",
+      "msg": "Deposit amount must be greater than zero."
+    },
+    {
+      "code": 6003,
+      "name": "UnlockTimeInPast",
+      "msg": "Unlock time must be in the future."
+    },
+    {
+      "code": 6004,
+      "name": "VaultStillLocked",
+      "msg": "Vault is still time-locked. Wait until unlock time to withdraw."
+    },
+    {
+      "code": 6005,
+      "name": "MathOverflow",
+      "msg": "Arithmetic overflow while updating vault balance."
+    }
+  ],
+  "types": [
+    {
+      "name": "SafeLockCreated",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "vault_id",
+            "type": "u64"
+          },
+          {
+            "name": "target_ngn",
+            "type": "u64"
+          },
+          {
+            "name": "initial_lamports",
+            "type": "u64"
+          },
+          {
+            "name": "unlock_at",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SafeLockDeposited",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "vault_id",
+            "type": "u64"
+          },
+          {
+            "name": "amount_lamports",
+            "type": "u64"
+          },
+          {
+            "name": "total_deposited_lamports",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SafeLockWithdrawn",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "vault_id",
+            "type": "u64"
+          },
+          {
+            "name": "withdrawn_lamports",
+            "type": "u64"
+          },
+          {
+            "name": "withdrawn_at",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SolSafeLock",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "vault_id",
+            "type": "u64"
+          },
+          {
+            "name": "label",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "target_ngn",
+            "type": "u64"
+          },
+          {
+            "name": "deposited_lamports",
+            "type": "u64"
+          },
+          {
+            "name": "created_at",
+            "type": "i64"
+          },
+          {
+            "name": "unlock_at",
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    }
+  ]
+}
