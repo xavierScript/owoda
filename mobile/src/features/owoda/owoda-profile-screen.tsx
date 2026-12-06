@@ -2,10 +2,21 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import * as Haptics from 'expo-haptics'
 import { router } from 'expo-router'
+import { useToast } from 'heroui-native/toast'
 import { useState } from 'react'
-import { ActivityIndicator, Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  ScrollView,
+  Share,
+  Text,
+  TextInput,
+  View,
+} from 'react-native'
 
 import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
+import { useTheme } from '@/features/shell/data-access/use-theme'
 import { ShellUiThemeSwitcher } from '@/features/shell/ui/shell-ui-theme-switcher'
 import { WalletUiConnectButton } from '@/features/wallet/ui/wallet-ui-connect-button'
 import { ellipsify } from '@/features/wallet/util/ellipsify'
@@ -19,10 +30,15 @@ import {
 } from './data-access/use-owoda-queries'
 import { CoinGeckoAttribution } from './ui/coingecko-attribution'
 import { ModeTogglePill } from './ui/mode-toggle-pill'
+import { OWODA_COLORS } from './ui/owoda-tokens'
 
 export function OwodaProfileScreen() {
   const { account, connect, disconnect, signIn } = useMobileWallet()
   const { cluster } = useAppCluster()
+  const { isDark } = useTheme()
+  const palette = isDark ? OWODA_COLORS.dark : OWODA_COLORS.light
+  const { toast } = useToast()
+
   const address = account?.address?.toString()
 
   const storedBiz = useBusinessInfo()
@@ -48,18 +64,24 @@ export function OwodaProfileScreen() {
       try {
         await updateProfile.mutateAsync({ businessName: cleanName, businessCategory: cleanCat })
       } catch (err) {
-        Alert.alert('Saved locally', `Could not sync to backend: ${formatError(err)}`)
+        toast.show({
+          label: 'Saved on device',
+          description: `Sync pending: ${formatError(err)}`,
+          variant: 'warning',
+          placement: 'bottom',
+        })
         return
       }
     }
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
-    Alert.alert('Business Profile Saved', `Merchant invoices will display "${cleanName}".`)
+    toast.show({
+      label: 'Merchant profile updated',
+      description: `Invoices will now display "${cleanName}".`,
+      variant: 'success',
+      placement: 'bottom',
+    })
   }
 
-  // Official two-half Seeker Genesis Token verification:
-  // 1. Server issues single-use SIWS payload pinned to solana:mainnet
-  // 2. Wallet signs via MWA signIn()
-  // 3. Server verifies Ed25519 signature + checks Token-2022 SGT mints via @solana-mobile/skr-genesis-token
   async function handleVerifySeekerSgt() {
     if (!account || !address) return
     setVerifyingSgt(true)
@@ -79,17 +101,35 @@ export function OwodaProfileScreen() {
 
       void profileQuery.refetch()
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
-      Alert.alert(
-        res.sgtVerified ? 'Seeker Genesis Verified!' : 'Wallet Verified (No SGT Found)',
-        res.sgtVerified
-          ? `Verified ${res.sgtMints.length} Seeker Genesis Token(s). Your Owoda Merchant & Buyer profile now carries the Verified Seeker badge.`
-          : 'Your SIWS wallet ownership signature passed, and no Seeker Genesis Token was found on Solana mainnet for this wallet.',
-      )
+      toast.show({
+        label: res.sgtVerified ? 'Seeker Genesis Verified' : 'Wallet Signature Verified',
+        description: res.sgtVerified
+          ? `Found ${res.sgtMints.length} SGT mint(s). Verified Seeker badge active.`
+          : 'Ownership verified via SIWS. No Seeker Genesis Token found on mainnet.',
+        variant: res.sgtVerified ? 'success' : 'default',
+        placement: 'bottom',
+      })
     } catch (err) {
-      Alert.alert('Seeker Verification Failed', formatError(err))
+      toast.show({
+        label: 'Verification failed',
+        description: formatError(err),
+        variant: 'danger',
+        placement: 'bottom',
+      })
     } finally {
       setVerifyingSgt(false)
     }
+  }
+
+  function confirmDisconnect() {
+    Alert.alert('Disconnect wallet?', 'You can reconnect anytime through Mobile Wallet Adapter.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Disconnect',
+        style: 'destructive',
+        onPress: () => void disconnect(),
+      },
+    ])
   }
 
   const sgtVerified = Boolean(profileQuery.data?.profile.sgtVerified)
@@ -97,14 +137,14 @@ export function OwodaProfileScreen() {
 
   return (
     <ScrollView
-      className="flex-1 bg-neutral-50 dark:bg-[#060A08]"
-      contentContainerClassName="gap-5 px-4 pb-10 pt-3"
+      style={{ flex: 1, backgroundColor: palette.canvas }}
+      contentContainerStyle={{ paddingHorizontal: 18, paddingTop: 10, paddingBottom: 36, gap: 20 }}
     >
-      <View className="flex-row items-center justify-between">
-        <View>
-          <Text className="text-2xl font-extrabold text-neutral-900 dark:text-white">Profile</Text>
-          <Text className="text-xs text-neutral-500">Wallet, Seeker ID, and Merchant settings</Text>
-        </View>
+      {/* Header */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Text style={{ fontSize: 22, fontWeight: '800', letterSpacing: -0.6, color: palette.ink }}>
+          Profile
+        </Text>
         <ModeTogglePill
           onChange={(nextMode) => {
             if (address) updateProfile.mutate({ mode: nextMode })
@@ -112,111 +152,288 @@ export function OwodaProfileScreen() {
         />
       </View>
 
-      {/* Wallet Card */}
-      <View className="gap-3 rounded-3xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-neutral-900">
-        <View className="flex-row items-center justify-between">
-          <Text className="text-xs font-semibold uppercase text-neutral-500">Solana Wallet (MWA)</Text>
-          {sgtVerified ? (
-            <View className="flex-row items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-0.5">
-              <Ionicons name="shield-checkmark" size={11} color="#FFF" />
-              <Text className="text-[10px] font-bold text-white">Verified Seeker</Text>
-            </View>
-          ) : null}
-        </View>
-
+      {/* Wallet Identity Hero */}
+      <View
+        style={{
+          backgroundColor: palette.surface,
+          borderRadius: 20,
+          padding: 18,
+          gap: 14,
+          borderWidth: 1,
+          borderColor: palette.hairline,
+        }}
+      >
         {account && address ? (
           <>
-            <View>
-              <Text className="text-lg font-extrabold text-neutral-900 dark:text-white">
-                {skrDomain ? skrDomain : ellipsify(address, 8)}
-              </Text>
-              <Text className="font-mono text-xs text-neutral-500">{address}</Text>
-            </View>
-            <View className="flex-row gap-2.5 pt-1">
-              <Pressable
-                disabled={verifyingSgt}
-                onPress={() => void handleVerifySeekerSgt()}
-                className="flex-1 flex-row items-center justify-center gap-1.5 rounded-xl bg-emerald-600 py-3"
-              >
-                {verifyingSgt ? (
-                  <ActivityIndicator color="#FFFFFF" />
-                ) : (
-                  <Ionicons name="finger-print" size={16} color="#FFFFFF" />
-                )}
-                <Text className="text-xs font-bold text-white">
-                  {sgtVerified ? 'Re-Verify Seeker SGT' : 'Verify Seeker (SGT)'}
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: palette.positive }} />
+                <Text style={{ fontSize: 11, fontWeight: '600', color: palette.muted }}>
+                  Mobile Wallet Adapter
                 </Text>
-              </Pressable>
-              <Pressable
-                onPress={() => void disconnect()}
-                className="items-center justify-center rounded-xl border border-red-300 px-4 py-3 dark:border-red-900"
+              </View>
+              <View
+                style={{
+                  backgroundColor: sgtVerified ? palette.accentSoft : palette.subtle,
+                  paddingHorizontal: 9,
+                  paddingVertical: 3,
+                  borderRadius: 999,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 4,
+                }}
               >
-                <Text className="text-xs font-bold text-red-600 dark:text-red-400">Disconnect</Text>
+                <Ionicons
+                  name={sgtVerified ? 'shield-checkmark' : 'phone-portrait-outline'}
+                  size={11}
+                  color={sgtVerified ? palette.accent : palette.muted}
+                />
+                <Text
+                  style={{
+                    fontSize: 10,
+                    fontWeight: '700',
+                    color: sgtVerified ? palette.accent : palette.muted,
+                  }}
+                >
+                  {sgtVerified ? 'Verified Seeker' : 'Standard Android'}
+                </Text>
+              </View>
+            </View>
+
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <View style={{ flex: 1, paddingRight: 12 }}>
+                <Text style={{ fontSize: 18, fontWeight: '800', color: palette.ink }}>
+                  {skrDomain ? skrDomain : ellipsify(address, 8)}
+                </Text>
+                <Text
+                  selectable
+                  style={{ fontFamily: 'monospace', fontSize: 11, color: palette.muted, marginTop: 2 }}
+                  numberOfLines={1}
+                >
+                  {address}
+                </Text>
+              </View>
+              <Pressable
+                onPress={() => void Share.share({ message: address })}
+                style={{
+                  width: 36,
+                  height: 36,
+                  borderRadius: 10,
+                  backgroundColor: palette.subtle,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Ionicons name="copy-outline" size={16} color={palette.ink} />
               </Pressable>
             </View>
+
+            <Pressable
+              onPress={confirmDisconnect}
+              style={{
+                borderTopWidth: 1,
+                borderTopColor: palette.hairline,
+                paddingTop: 12,
+                alignItems: 'center',
+              }}
+            >
+              <Text style={{ fontSize: 12, fontWeight: '700', color: palette.danger }}>
+                Disconnect Wallet
+              </Text>
+            </Pressable>
           </>
         ) : (
-          <WalletUiConnectButton connect={connect}>Connect Wallet</WalletUiConnectButton>
+          <View style={{ gap: 12 }}>
+            <Text style={{ fontSize: 15, fontWeight: '700', color: palette.ink }}>
+              No wallet connected
+            </Text>
+            <WalletUiConnectButton connect={connect}>Connect Solana Wallet</WalletUiConnectButton>
+          </View>
         )}
       </View>
 
-      {/* Merchant Business Profile */}
-      <View className="gap-3 rounded-3xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-neutral-900">
-        <Text className="text-sm font-bold text-neutral-900 dark:text-white">
-          Merchant Business Profile
-        </Text>
-        <Text className="text-xs text-neutral-500">
-          Shown on your Naira QR checkout invoices and verified Solana receipts.
-        </Text>
-        <TextInput
-          value={bizName}
-          onChangeText={setBizNameDraft}
-          placeholder="Business name (e.g. Mama Put Victoria Island)"
-          placeholderTextColor="#9CA3AF"
-          className="rounded-xl border border-neutral-200 bg-neutral-50 px-3.5 py-3 text-sm text-neutral-900 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
-        />
-        <TextInput
-          value={bizCategory}
-          onChangeText={setBizCategoryDraft}
-          placeholder="Category (e.g. Restaurant, Fashion, Freelance)"
-          placeholderTextColor="#9CA3AF"
-          className="rounded-xl border border-neutral-200 bg-neutral-50 px-3.5 py-3 text-sm text-neutral-900 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
-        />
-        <Pressable
-          disabled={updateProfile.isPending}
-          onPress={() => void handleSaveBusiness()}
-          className="items-center rounded-xl bg-neutral-900 py-3 dark:bg-emerald-600"
+      {/* Dedicated Seeker Genesis Token (SGT) Verification Card */}
+      {account && address ? (
+        <View
+          style={{
+            backgroundColor: palette.surface,
+            borderRadius: 20,
+            padding: 18,
+            gap: 12,
+            borderWidth: 1,
+            borderColor: palette.hairline,
+          }}
         >
-          <Text className="text-xs font-bold text-white">Save Merchant Profile</Text>
-        </Pressable>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <View
+              style={{
+                width: 36,
+                height: 36,
+                borderRadius: 18,
+                backgroundColor: palette.accentSoft,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Ionicons name="finger-print" size={19} color={palette.accent} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 14, fontWeight: '700', color: palette.ink }}>
+                Seeker Genesis Token (SGT)
+              </Text>
+              <Text style={{ fontSize: 12, color: palette.muted, marginTop: 1 }}>
+                Server-verified SIWS + mainnet Token-2022 check unlocks the Verified Seeker Merchant badge.
+              </Text>
+            </View>
+          </View>
+          <Pressable
+            disabled={verifyingSgt}
+            onPress={() => void handleVerifySeekerSgt()}
+            style={{
+              backgroundColor: sgtVerified ? palette.subtle : palette.accent,
+              borderRadius: 13,
+              paddingVertical: 12,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            {verifyingSgt ? (
+              <ActivityIndicator color={sgtVerified ? palette.ink : '#FFFFFF'} />
+            ) : (
+              <Text
+                style={{
+                  fontSize: 13,
+                  fontWeight: '700',
+                  color: sgtVerified ? palette.ink : '#FFFFFF',
+                }}
+              >
+                {sgtVerified ? 'Re-Verify Seeker Ownership' : 'Verify Seeker Ownership'}
+              </Text>
+            )}
+          </Pressable>
+        </View>
+      ) : null}
+
+      {/* Merchant Business Profile */}
+      <View style={{ gap: 10 }}>
+        <Text style={{ fontSize: 12, fontWeight: '700', color: palette.muted, textTransform: 'uppercase', letterSpacing: 0.5 }}>
+          Merchant Profile
+        </Text>
+        <View
+          style={{
+            backgroundColor: palette.surface,
+            borderRadius: 18,
+            padding: 16,
+            gap: 12,
+            borderWidth: 1,
+            borderColor: palette.hairline,
+          }}
+        >
+          <View style={{ gap: 6 }}>
+            <Text style={{ fontSize: 11, fontWeight: '600', color: palette.muted }}>Business Name</Text>
+            <TextInput
+              value={bizName}
+              onChangeText={setBizNameDraft}
+              placeholder="e.g. Mama Put Victoria Island"
+              placeholderTextColor={palette.muted}
+              style={{
+                backgroundColor: palette.subtle,
+                borderRadius: 12,
+                paddingHorizontal: 13,
+                paddingVertical: 10,
+                fontSize: 14,
+                color: palette.ink,
+              }}
+            />
+          </View>
+          <View style={{ gap: 6 }}>
+            <Text style={{ fontSize: 11, fontWeight: '600', color: palette.muted }}>Category</Text>
+            <TextInput
+              value={bizCategory}
+              onChangeText={setBizCategoryDraft}
+              placeholder="e.g. Restaurant, Fashion, Freelance"
+              placeholderTextColor={palette.muted}
+              style={{
+                backgroundColor: palette.subtle,
+                borderRadius: 12,
+                paddingHorizontal: 13,
+                paddingVertical: 10,
+                fontSize: 14,
+                color: palette.ink,
+              }}
+            />
+          </View>
+          <Pressable
+            disabled={updateProfile.isPending}
+            onPress={() => void handleSaveBusiness()}
+            style={{
+              backgroundColor: palette.ink,
+              borderRadius: 12,
+              paddingVertical: 12,
+              alignItems: 'center',
+            }}
+          >
+            <Text style={{ fontSize: 13, fontWeight: '700', color: palette.surface }}>
+              Save Merchant Details
+            </Text>
+          </Pressable>
+        </View>
       </View>
 
-      {/* Network & Appearance */}
-      <View className="gap-3 rounded-3xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-neutral-900">
-        <Text className="text-sm font-bold text-neutral-900 dark:text-white">Network &amp; App</Text>
-        <Pressable
-          onPress={() => router.push('/settings/cluster')}
-          className="flex-row items-center justify-between rounded-2xl bg-neutral-100 px-4 py-3.5 dark:bg-neutral-800"
+      {/* Grouped Banking-Style App Settings */}
+      <View style={{ gap: 10 }}>
+        <Text style={{ fontSize: 12, fontWeight: '700', color: palette.muted, textTransform: 'uppercase', letterSpacing: 0.5 }}>
+          Preferences
+        </Text>
+        <View
+          style={{
+            backgroundColor: palette.surface,
+            borderRadius: 18,
+            overflow: 'hidden',
+            borderWidth: 1,
+            borderColor: palette.hairline,
+          }}
         >
-          <View>
-            <Text className="text-xs font-semibold text-neutral-900 dark:text-white">Solana Cluster</Text>
-            <Text className="text-[11px] text-neutral-500">{cluster.label} ({cluster.id})</Text>
+          <Pressable
+            onPress={() => router.push('/settings/cluster')}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              paddingHorizontal: 16,
+              paddingVertical: 14,
+              borderBottomWidth: 1,
+              borderBottomColor: palette.hairline,
+            }}
+          >
+            <View>
+              <Text style={{ fontSize: 14, fontWeight: '600', color: palette.ink }}>Solana Cluster</Text>
+              <Text style={{ fontSize: 12, color: palette.muted, marginTop: 1 }}>{cluster.label}</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={palette.muted} />
+          </Pressable>
+
+          <View
+            style={{
+              paddingHorizontal: 16,
+              paddingVertical: 14,
+              gap: 10,
+              borderBottomWidth: 1,
+              borderBottomColor: palette.hairline,
+            }}
+          >
+            <Text style={{ fontSize: 14, fontWeight: '600', color: palette.ink }}>Appearance</Text>
+            <ShellUiThemeSwitcher />
           </View>
-          <Ionicons name="chevron-forward" size={18} color="#6B7280" />
-        </Pressable>
 
-        <View className="gap-1.5 pt-1">
-          <Text className="text-xs font-semibold text-neutral-700 dark:text-neutral-300">Theme</Text>
-          <ShellUiThemeSwitcher />
-        </View>
-
-        <View className="rounded-xl bg-neutral-100 p-3 dark:bg-neutral-800">
-          <Text className="text-[10px] font-semibold uppercase text-neutral-500">
-            Backend Proxy Endpoint (No Keys in APK)
-          </Text>
-          <Text className="mt-0.5 font-mono text-xs text-neutral-800 dark:text-neutral-200">
-            {getApiBaseUrl()}
-          </Text>
+          <View style={{ paddingHorizontal: 16, paddingVertical: 13, gap: 2 }}>
+            <Text style={{ fontSize: 12, fontWeight: '600', color: palette.muted }}>
+              CoinGecko Proxy Backend (Zero Keys in APK)
+            </Text>
+            <Text style={{ fontFamily: 'monospace', fontSize: 11, color: palette.ink }}>
+              {getApiBaseUrl()}
+            </Text>
+          </View>
         </View>
       </View>
 

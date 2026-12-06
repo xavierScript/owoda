@@ -3,9 +3,10 @@ import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import * as Haptics from 'expo-haptics'
 import { router } from 'expo-router'
 import { useEffect } from 'react'
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Share, Text, View } from 'react-native'
+import { Pressable, RefreshControl, ScrollView, Share, Text, View } from 'react-native'
 
 import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
+import { useTheme } from '@/features/shell/data-access/use-theme'
 import { WalletUiConnectButton } from '@/features/wallet/ui/wallet-ui-connect-button'
 import { ellipsify } from '@/features/wallet/util/ellipsify'
 import {
@@ -24,12 +25,20 @@ import {
 } from './data-access/use-owoda-queries'
 import { CoinGeckoAttribution } from './ui/coingecko-attribution'
 import { ModeTogglePill } from './ui/mode-toggle-pill'
+import { NairaAmount } from './ui/naira-amount'
+import { OWODA_COLORS, TABULAR_NUMS } from './ui/owoda-tokens'
+import { SkeletonBox, SkeletonListRows } from './ui/skeleton'
+import { TokenAvatar } from './ui/token-avatar'
 import { formatNgn, formatPct, formatTokenQty, formatUsd } from './util/format-ngn'
 import { registerForPushNotificationsAsync } from './util/register-push-notifications'
 
 export function OwodaHomeScreen() {
   const { account, connect } = useMobileWallet()
   const { cluster } = useAppCluster()
+  const { isDark } = useTheme()
+  const palette = isDark ? OWODA_COLORS.dark : OWODA_COLORS.light
+  const terminal = OWODA_COLORS.terminal
+
   const mode = useOwodaMode()
   const demoPreview = useDemoMainnetPreview()
   const clusterMode = clusterIdToMode(cluster.id)
@@ -42,7 +51,6 @@ export function OwodaHomeScreen() {
   const skrQuery = useResolveSkrAddressBackend(address)
   const updateProfile = useUpdateWalletProfile(address)
 
-  // Register Android push notification token when wallet connects
   useEffect(() => {
     if (!address) return
     let active = true
@@ -74,27 +82,48 @@ export function OwodaHomeScreen() {
 
   return (
     <ScrollView
-      className="flex-1 bg-neutral-50 dark:bg-[#060A08]"
-      contentContainerClassName="gap-5 px-4 pb-10 pt-3"
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#059669" />}
+      style={{ flex: 1, backgroundColor: palette.canvas }}
+      contentContainerStyle={{ paddingHorizontal: 18, paddingTop: 10, paddingBottom: 32, gap: 22 }}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={palette.accent} />}
     >
-      {/* Top Bar: Owoda Brand + Buyer/Merchant Role Switcher */}
-      <View className="flex-row items-center justify-between">
-        <View>
-          <View className="flex-row items-center gap-2">
-            <Text className="text-2xl font-extrabold tracking-tight text-emerald-700 dark:text-emerald-400">
-              Owoda
-            </Text>
-            <View className="rounded-full bg-emerald-100 px-2 py-0.5 dark:bg-emerald-950">
-              <Text className="text-[10px] font-bold uppercase text-emerald-700 dark:text-emerald-300">
-                {clusterMode}
-              </Text>
-            </View>
-          </View>
-          <Text className="text-xs text-neutral-500 dark:text-neutral-400">
-            Your crypto. Your spending. Your naira.
+      {/* Top Header: Wordmark + Network Dot | Buyer/Merchant Switch */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Text
+            style={{
+              fontSize: 22,
+              fontWeight: '800',
+              letterSpacing: -0.7,
+              color: palette.ink,
+            }}
+          >
+            Owoda
           </Text>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 5,
+              backgroundColor: palette.subtle,
+              paddingHorizontal: 8,
+              paddingVertical: 3,
+              borderRadius: 999,
+            }}
+          >
+            <View
+              style={{
+                width: 6,
+                height: 6,
+                borderRadius: 3,
+                backgroundColor: clusterMode === 'mainnet' ? palette.positive : palette.caution,
+              }}
+            />
+            <Text style={{ fontSize: 10, fontWeight: '600', color: palette.muted, textTransform: 'capitalize' }}>
+              {clusterMode}
+            </Text>
+          </View>
         </View>
+
         <ModeTogglePill
           onChange={(nextMode) => {
             if (address) updateProfile.mutate({ mode: nextMode })
@@ -102,374 +131,523 @@ export function OwodaHomeScreen() {
         />
       </View>
 
-      {/* Connected Wallet Identity Strip or Connect CTA */}
+      {/* Disconnected Calm Welcome Sheet */}
       {!account ? (
-        <View className="gap-4 rounded-3xl border border-emerald-200 bg-emerald-950 p-5 dark:border-emerald-900">
-          <View className="gap-1">
-            <Text className="text-xs font-semibold uppercase tracking-widest text-emerald-300">
-              Solana Mobile Wallet Adapter
+        <View
+          style={{
+            backgroundColor: palette.surface,
+            borderRadius: 20,
+            padding: 20,
+            gap: 14,
+            borderWidth: 1,
+            borderColor: palette.hairline,
+          }}
+        >
+          <View style={{ gap: 6 }}>
+            <Text style={{ fontSize: 19, fontWeight: '700', letterSpacing: -0.4, color: palette.ink }}>
+              Your Solana balance, priced in Naira.
             </Text>
-            <Text className="text-xl font-bold text-white">Connect your Solana wallet to start</Text>
-            <Text className="text-xs leading-5 text-emerald-100/80">
-              Non-custodial Naira valuations, instant merchant QR checkout, CoinGecko token safety checks, and smart Price Watch alerts.
+            <Text style={{ fontSize: 13, lineHeight: 19, color: palette.muted }}>
+              Connect a non-custodial wallet to check token safety, pay Lagos merchants by QR, or run a ₦ POS counter.
             </Text>
           </View>
           <WalletUiConnectButton connect={connect} size="lg">
             Connect Solana Wallet
           </WalletUiConnectButton>
         </View>
-      ) : (
-        <View className="flex-row items-center justify-between rounded-2xl border border-neutral-200 bg-white px-4 py-3 dark:border-neutral-800 dark:bg-neutral-900">
-          <View className="flex-row items-center gap-2.5">
-            <View className="h-9 w-9 items-center justify-center rounded-full bg-emerald-600/15">
-              <Ionicons name="wallet" size={18} color="#059669" />
-            </View>
-            <View>
-              <View className="flex-row items-center gap-1.5">
-                <Text className="text-sm font-bold text-neutral-900 dark:text-white">
-                  {skrDomain ? skrDomain : ellipsify(address!, 6)}
+      ) : null}
+
+      {/* BUYER MODE: Calm, Unboxed Personal Finance Layout */}
+      {account && mode === 'BUYER' ? (
+        <>
+          <View style={{ gap: 14, paddingTop: 4 }}>
+            {/* Quiet Identity Row */}
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Text style={{ fontSize: 12, fontWeight: '600', color: palette.muted }}>
+                {demoPreview ? 'Mainnet Preview Balance' : 'Total Balance (NGN)'}
+              </Text>
+              <Pressable
+                onPress={() => router.push('/settings')}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}
+              >
+                <Text style={{ fontSize: 12, fontWeight: '600', color: palette.ink }}>
+                  {skrDomain ? skrDomain : ellipsify(address!, 4)}
                 </Text>
                 {sgtVerified ? (
-                  <View className="flex-row items-center gap-0.5 rounded-full bg-emerald-600 px-2 py-0.5">
-                    <Ionicons name="shield-checkmark" size={10} color="#FFF" />
-                    <Text className="text-[10px] font-bold text-white">Seeker</Text>
-                  </View>
+                  <Ionicons name="shield-checkmark" size={13} color={palette.accent} />
                 ) : null}
+              </Pressable>
+            </View>
+
+            {/* Hero Balance Typography */}
+            {portfolioQuery.isLoading ? (
+              <View style={{ gap: 10 }}>
+                <SkeletonBox width={220} height={44} radius={10} />
+                <SkeletonBox width={160} height={14} radius={6} />
               </View>
-              <Text className="text-[11px] text-neutral-500 dark:text-neutral-400">
-                {skrDomain ? ellipsify(address!, 6) : mode === 'MERCHANT' ? 'Merchant Receiving Wallet' : 'Connected via MWA'}
-              </Text>
+            ) : (
+              <View style={{ gap: 6 }}>
+                <NairaAmount
+                  amount={portfolioQuery.data?.totalValueNgn ?? 0}
+                  size="hero"
+                  color={palette.ink}
+                />
+                <Text style={[TABULAR_NUMS, { fontSize: 13, color: palette.muted }]}>
+                  {formatUsd(portfolioQuery.data?.totalValueUsd ?? 0)} · $1 ={' '}
+                  {formatNgn(portfolioQuery.data?.usdToNgn ?? rates?.usdToNgn ?? 0)}
+                </Text>
+              </View>
+            )}
+
+            {/* Compact PnL & Mainnet Preview Strip */}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 6,
+                  backgroundColor: palette.surface,
+                  borderWidth: 1,
+                  borderColor: palette.hairline,
+                  borderRadius: 999,
+                  paddingHorizontal: 12,
+                  paddingVertical: 6,
+                }}
+              >
+                <Text style={{ fontSize: 11, color: palette.muted }}>PnL</Text>
+                <Text
+                  style={[
+                    TABULAR_NUMS,
+                    {
+                      fontSize: 11,
+                      fontWeight: '700',
+                      color:
+                        (portfolioQuery.data?.pnl.totalPnlNgn ?? 0) >= 0
+                          ? palette.positive
+                          : palette.danger,
+                    },
+                  ]}
+                >
+                  {formatNgn(portfolioQuery.data?.pnl.realizedPnlNgn ?? 0, { signed: true, compact: true })} real
+                </Text>
+                <Text style={{ fontSize: 11, color: palette.hairline }}>·</Text>
+                <Text
+                  style={[
+                    TABULAR_NUMS,
+                    {
+                      fontSize: 11,
+                      fontWeight: '700',
+                      color:
+                        (portfolioQuery.data?.pnl.unrealizedPnlNgn ?? 0) >= 0
+                          ? palette.positive
+                          : palette.danger,
+                    },
+                  ]}
+                >
+                  {formatNgn(portfolioQuery.data?.pnl.unrealizedPnlNgn ?? 0, { signed: true, compact: true })} unreal
+                </Text>
+              </View>
+
+              <Pressable
+                onPress={() => {
+                  void Haptics.selectionAsync()
+                  setDemoMainnetPreview(!demoPreview)
+                }}
+                style={{
+                  backgroundColor: demoPreview ? palette.accentSoft : palette.subtle,
+                  borderRadius: 999,
+                  paddingHorizontal: 11,
+                  paddingVertical: 6,
+                }}
+              >
+                <Text
+                  style={{
+                    fontSize: 11,
+                    fontWeight: '600',
+                    color: demoPreview ? palette.accent : palette.muted,
+                  }}
+                >
+                  {demoPreview ? 'Mainnet Preview' : 'Switch to Mainnet Preview'}
+                </Text>
+              </Pressable>
+            </View>
+
+            {/* 3-Column Quick Actions */}
+            <View style={{ flexDirection: 'row', gap: 10, paddingTop: 4 }}>
+              <QuickActionButton
+                icon="scan-outline"
+                label="Pay QR"
+                primary
+                palette={palette}
+                onPress={() => router.push('/pay')}
+              />
+              <QuickActionButton
+                icon="shield-checkmark-outline"
+                label="Check Token"
+                palette={palette}
+                onPress={() => router.push('/pay')}
+              />
+              <QuickActionButton
+                icon="notifications-outline"
+                label="Price Watch"
+                palette={palette}
+                onPress={() => router.push('/markets')}
+              />
             </View>
           </View>
-          <Pressable
-            onPress={() => router.push('/settings')}
-            className="rounded-full bg-neutral-100 px-3 py-1.5 dark:bg-neutral-800"
-          >
-            <Text className="text-xs font-semibold text-neutral-700 dark:text-neutral-200">Profile</Text>
-          </Pressable>
-        </View>
-      )}
 
-      {/* BUYER MODE DASHBOARD */}
-      {mode === 'BUYER' ? (
-        <>
-          {account ? (
-            <View className="gap-4 rounded-3xl bg-emerald-700 p-5 dark:bg-emerald-900">
-              <View className="flex-row items-center justify-between">
-                <Text className="text-xs font-semibold uppercase tracking-wider text-emerald-100">
-                  {demoPreview ? 'Mainnet Wallet Preview (NGN)' : 'Total Portfolio Value (NGN)'}
+          {/* Buyer Holdings Grouped Ledger */}
+          <View style={{ gap: 10 }}>
+            <Text style={{ fontSize: 13, fontWeight: '700', color: palette.ink }}>Your Assets</Text>
+            {portfolioQuery.isLoading ? (
+              <SkeletonListRows count={3} />
+            ) : (portfolioQuery.data?.holdings.length ?? 0) === 0 ? (
+              <View
+                style={{
+                  backgroundColor: palette.surface,
+                  borderRadius: 18,
+                  padding: 18,
+                  borderWidth: 1,
+                  borderColor: palette.hairline,
+                }}
+              >
+                <Text style={{ fontSize: 13, color: palette.muted, lineHeight: 19 }}>
+                  No token balances on {portfolioQuery.data?.cluster}. Tap &ldquo;Switch to Mainnet Preview&rdquo; above to inspect live CoinGecko Solana balances and PnL.
                 </Text>
-                <Pressable
-                  onPress={() => {
-                    void Haptics.selectionAsync()
-                    setDemoMainnetPreview(!demoPreview)
-                  }}
-                  className={`rounded-full px-2.5 py-1 ${
-                    demoPreview ? 'bg-white' : 'bg-emerald-950/50'
-                  }`}
-                >
-                  <Text
-                    className={`text-[10px] font-bold ${
-                      demoPreview ? 'text-emerald-800' : 'text-emerald-100'
-                    }`}
-                  >
-                    {demoPreview ? 'Mainnet Preview ON' : 'Preview Mainnet PnL'}
-                  </Text>
-                </Pressable>
               </View>
-
-              {portfolioQuery.isLoading ? (
-                <ActivityIndicator color="#FFFFFF" />
-              ) : (
-                <>
-                  <View>
-                    <Text className="text-4xl font-extrabold tracking-tight text-white">
-                      {formatNgn(portfolioQuery.data?.totalValueNgn ?? 0)}
-                    </Text>
-                    <Text className="mt-1 text-xs text-emerald-100/90">
-                      {formatUsd(portfolioQuery.data?.totalValueUsd ?? 0)} · $1 ≈{' '}
-                      {formatNgn(portfolioQuery.data?.usdToNgn ?? rates?.usdToNgn ?? 0)}
-                    </Text>
-                  </View>
-
-                  {/* CoinGecko Dec 2026 Solana Wallet PnL Strip */}
-                  <View className="flex-row gap-2.5">
-                    <View className="flex-1 rounded-2xl bg-black/20 p-3">
-                      <Text className="text-[10px] font-semibold uppercase text-emerald-200">
-                        Realized PnL
-                      </Text>
-                      <Text className="mt-0.5 text-sm font-bold text-white">
-                        {formatNgn(portfolioQuery.data?.pnl.realizedPnlNgn ?? 0, { signed: true, compact: true })}
-                      </Text>
-                    </View>
-                    <View className="flex-1 rounded-2xl bg-black/20 p-3">
-                      <Text className="text-[10px] font-semibold uppercase text-emerald-200">
-                        Unrealized PnL
-                      </Text>
-                      <Text className="mt-0.5 text-sm font-bold text-white">
-                        {formatNgn(portfolioQuery.data?.pnl.unrealizedPnlNgn ?? 0, { signed: true, compact: true })}
-                      </Text>
-                    </View>
-                  </View>
-                </>
-              )}
-
-              {/* Quick Actions */}
-              <View className="flex-row gap-2 pt-1">
-                <Pressable
-                  onPress={() => router.push('/pay')}
-                  className="flex-1 flex-row items-center justify-center gap-1.5 rounded-2xl bg-white py-3"
-                >
-                  <Ionicons name="qr-code" size={16} color="#047857" />
-                  <Text className="text-xs font-bold text-emerald-800">Scan &amp; Pay</Text>
-                </Pressable>
-                <Pressable
-                  onPress={() => router.push('/markets')}
-                  className="flex-1 flex-row items-center justify-center gap-1.5 rounded-2xl bg-emerald-950/60 py-3"
-                >
-                  <Ionicons name="notifications" size={16} color="#FFFFFF" />
-                  <Text className="text-xs font-bold text-white">Price Watch</Text>
-                </Pressable>
-              </View>
-            </View>
-          ) : null}
-
-          {/* Wallet Holdings in Naira */}
-          {account && portfolioQuery.data ? (
-            <View className="gap-2.5">
-              <Text className="text-sm font-bold text-neutral-900 dark:text-white">
-                Your Assets in Naira
-              </Text>
-              {portfolioQuery.data.holdings.length === 0 ? (
-                <View className="rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
-                  <Text className="text-xs text-neutral-500">
-                    No holdings found on {portfolioQuery.data.cluster}. Tap &ldquo;Preview Mainnet PnL&rdquo; above to inspect live CoinGecko Solana wallet data.
-                  </Text>
-                </View>
-              ) : (
-                portfolioQuery.data.holdings.slice(0, 8).map((h) => (
+            ) : (
+              <View
+                style={{
+                  backgroundColor: palette.surface,
+                  borderRadius: 18,
+                  overflow: 'hidden',
+                  borderWidth: 1,
+                  borderColor: palette.hairline,
+                }}
+              >
+                {portfolioQuery.data!.holdings.slice(0, 8).map((h, idx, arr) => (
                   <Pressable
                     key={`${h.mint}-${h.symbol}`}
                     onPress={() => router.push({ pathname: '/pay/token/[mint]', params: { mint: h.mint } })}
-                    className="flex-row items-center justify-between rounded-2xl border border-neutral-200 bg-white p-3.5 dark:border-neutral-800 dark:bg-neutral-900"
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      paddingHorizontal: 16,
+                      paddingVertical: 14,
+                      borderBottomWidth: idx === arr.length - 1 ? 0 : 1,
+                      borderBottomColor: palette.hairline,
+                    }}
                   >
-                    <View className="flex-row items-center gap-3">
-                      <View className="h-10 w-10 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-950">
-                        <Text className="text-xs font-extrabold text-emerald-700 dark:text-emerald-300">
-                          {h.symbol.slice(0, 4)}
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 }}>
+                      <TokenAvatar symbol={h.symbol} logoUrl={h.logoUrl} />
+                      <View style={{ flex: 1 }}>
+                        <Text style={{ fontSize: 14, fontWeight: '700', color: palette.ink }} numberOfLines={1}>
+                          {h.name}
                         </Text>
-                      </View>
-                      <View>
-                        <Text className="text-sm font-bold text-neutral-900 dark:text-white">{h.symbol}</Text>
-                        <Text className="text-xs text-neutral-500 dark:text-neutral-400">
-                          {formatTokenQty(h.balance)} · {formatNgn(h.priceNgn)}
+                        <Text style={[TABULAR_NUMS, { fontSize: 12, color: palette.muted, marginTop: 1 }]}>
+                          {formatTokenQty(h.balance)} {h.symbol}
                         </Text>
                       </View>
                     </View>
-                    <View className="items-end">
-                      <Text className="text-sm font-bold text-neutral-900 dark:text-white">
-                        {formatNgn(h.valueNgn)}
+                    <View style={{ alignItems: 'flex-end' }}>
+                      <NairaAmount amount={h.valueNgn} size="md" color={palette.ink} align="right" />
+                      <Text style={[TABULAR_NUMS, { fontSize: 11, color: palette.muted, marginTop: 1 }]}>
+                        {formatUsd(h.valueUsd)}
                       </Text>
-                      <Text className="text-[11px] text-neutral-500">{formatUsd(h.valueUsd)}</Text>
                     </View>
                   </Pressable>
-                ))
-              )}
-            </View>
-          ) : null}
+                ))}
+              </View>
+            )}
+          </View>
         </>
-      ) : (
-        /* MERCHANT MODE DASHBOARD */
+      ) : null}
+
+      {/* MERCHANT MODE: High-Contrast POS Register Aesthetic */}
+      {account && mode === 'MERCHANT' ? (
         <>
-          <View className="gap-4 rounded-3xl bg-neutral-900 p-5 dark:border dark:border-neutral-800">
-            <View className="flex-row items-center justify-between">
-              <Text className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
-                Merchant Naira Insights
-              </Text>
-              <Text className="text-xs text-neutral-400">
-                {profileQuery.data?.profile.businessName || 'Owoda Merchant'}
-              </Text>
+          <View
+            style={{
+              backgroundColor: terminal.surface,
+              borderRadius: 22,
+              padding: 20,
+              gap: 18,
+            }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+                <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: terminal.accent }} />
+                <Text style={{ fontSize: 12, fontWeight: '600', color: terminal.muted }}>
+                  {profileQuery.data?.profile.businessName || 'Owoda POS Register'}
+                </Text>
+              </View>
+              {sgtVerified ? (
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 4,
+                    backgroundColor: terminal.surfaceElevated,
+                    paddingHorizontal: 8,
+                    paddingVertical: 3,
+                    borderRadius: 999,
+                  }}
+                >
+                  <Ionicons name="shield-checkmark" size={11} color={terminal.accent} />
+                  <Text style={{ fontSize: 10, fontWeight: '700', color: terminal.ink }}>Seeker POS</Text>
+                </View>
+              ) : null}
             </View>
 
-            {!account ? (
-              <Text className="text-sm text-neutral-300">
-                Connect your receiving wallet to create ₦ invoices and track live merchant sales.
-              </Text>
-            ) : merchantQuery.isLoading ? (
-              <ActivityIndicator color="#10B981" />
+            {merchantQuery.isLoading ? (
+              <View style={{ gap: 10 }}>
+                <SkeletonBox width={190} height={36} radius={8} />
+                <SkeletonBox width="100%" height={48} radius={10} />
+              </View>
             ) : (
               <>
-                <View>
-                  <Text className="text-xs text-neutral-400">Total Sales Received (at Receipt Rate)</Text>
-                  <Text className="mt-0.5 text-4xl font-extrabold text-white">
-                    {formatNgn(merchantQuery.data?.summary.totalRevenueAtReceiptNgn ?? 0)}
+                <View style={{ gap: 4 }}>
+                  <Text style={{ fontSize: 11, fontWeight: '600', color: terminal.muted, textTransform: 'uppercase', letterSpacing: 0.6 }}>
+                    Today&apos;s Sales
                   </Text>
+                  <NairaAmount
+                    amount={merchantQuery.data?.summary.revenueTodayNgn ?? 0}
+                    size="xl"
+                    color={terminal.ink}
+                  />
                 </View>
 
-                <View className="flex-row gap-2.5">
-                  <View className="flex-1 rounded-2xl bg-white/5 p-3">
-                    <Text className="text-[10px] uppercase text-neutral-400">Current Crypto Value</Text>
-                    <Text className="mt-0.5 text-sm font-bold text-white">
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    borderTopWidth: 1,
+                    borderBottomWidth: 1,
+                    borderColor: terminal.hairline,
+                    paddingVertical: 12,
+                  }}
+                >
+                  <View style={{ flex: 1, paddingRight: 12, borderRightWidth: 1, borderRightColor: terminal.hairline }}>
+                    <Text style={{ fontSize: 10, color: terminal.muted }}>Receipt-Time Total</Text>
+                    <Text style={[TABULAR_NUMS, { fontSize: 15, fontWeight: '700', color: terminal.ink, marginTop: 2 }]}>
+                      {formatNgn(merchantQuery.data?.summary.totalRevenueAtReceiptNgn ?? 0)}
+                    </Text>
+                  </View>
+                  <View style={{ flex: 1, paddingLeft: 12 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <Text style={{ fontSize: 10, color: terminal.muted }}>Live Crypto Value</Text>
+                      <Text
+                        style={[
+                          TABULAR_NUMS,
+                          {
+                            fontSize: 10,
+                            fontWeight: '700',
+                            color:
+                              (merchantQuery.data?.summary.holdingValueDeltaNgn ?? 0) >= 0
+                                ? terminal.accent
+                                : '#F87171',
+                          },
+                        ]}
+                      >
+                        {formatNgn(merchantQuery.data?.summary.holdingValueDeltaNgn ?? 0, { signed: true, compact: true })}
+                      </Text>
+                    </View>
+                    <Text style={[TABULAR_NUMS, { fontSize: 15, fontWeight: '700', color: terminal.ink, marginTop: 2 }]}>
                       {formatNgn(merchantQuery.data?.summary.currentValueOfReceivedCryptoNgn ?? 0)}
                     </Text>
                   </View>
-                  <View className="flex-1 rounded-2xl bg-white/5 p-3">
-                    <Text className="text-[10px] uppercase text-neutral-400">Holding FX Delta</Text>
-                    <Text
-                      className={`mt-0.5 text-sm font-bold ${
-                        (merchantQuery.data?.summary.holdingValueDeltaNgn ?? 0) >= 0
-                          ? 'text-emerald-400'
-                          : 'text-red-400'
-                      }`}
-                    >
-                      {formatNgn(merchantQuery.data?.summary.holdingValueDeltaNgn ?? 0, { signed: true })}
-                    </Text>
-                  </View>
                 </View>
 
-                <View className="flex-row gap-2.5">
-                  <View className="flex-1 rounded-xl bg-white/5 px-3 py-2">
-                    <Text className="text-[10px] text-neutral-400">Today</Text>
-                    <Text className="text-xs font-bold text-white">
-                      {formatNgn(merchantQuery.data?.summary.revenueTodayNgn ?? 0)}
-                    </Text>
-                  </View>
-                  <View className="flex-1 rounded-xl bg-white/5 px-3 py-2">
-                    <Text className="text-[10px] text-neutral-400">Paid</Text>
-                    <Text className="text-xs font-bold text-emerald-400">
-                      {merchantQuery.data?.summary.paidCount ?? 0}
-                    </Text>
-                  </View>
-                  <View className="flex-1 rounded-xl bg-white/5 px-3 py-2">
-                    <Text className="text-[10px] text-neutral-400">Pending</Text>
-                    <Text className="text-xs font-bold text-amber-400">
-                      {merchantQuery.data?.summary.pendingCount ?? 0}
-                    </Text>
-                  </View>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                  <TerminalStat label="Paid" value={String(merchantQuery.data?.summary.paidCount ?? 0)} color={terminal.accent} />
+                  <TerminalStat label="Pending" value={String(merchantQuery.data?.summary.pendingCount ?? 0)} color="#F59E0B" />
+                  <TerminalStat
+                    label="Avg Ticket"
+                    value={formatNgn(merchantQuery.data?.summary.averageOrderNgn ?? 0, { compact: true })}
+                    color={terminal.ink}
+                  />
                 </View>
-
-                <Pressable
-                  onPress={() => router.push('/pay')}
-                  className="flex-row items-center justify-center gap-2 rounded-2xl bg-emerald-600 py-3.5"
-                >
-                  <Ionicons name="add-circle" size={18} color="#FFFFFF" />
-                  <Text className="text-sm font-bold text-white">Create ₦ Payment QR</Text>
-                </Pressable>
               </>
             )}
+
+            <Pressable
+              onPress={() => router.push('/pay')}
+              style={{
+                backgroundColor: OWODA_COLORS.dark.accent,
+                borderRadius: 14,
+                paddingVertical: 14,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 8,
+              }}
+            >
+              <Ionicons name="add" size={18} color="#FFFFFF" />
+              <Text style={{ fontSize: 14, fontWeight: '700', color: '#FFFFFF' }}>
+                New ₦ Invoice
+              </Text>
+            </Pressable>
           </View>
 
-          {/* Recent Merchant Invoices */}
-          {account && (merchantQuery.data?.recentInvoices.length ?? 0) > 0 ? (
-            <View className="gap-2.5">
-              <Text className="text-sm font-bold text-neutral-900 dark:text-white">
-                Recent Customer Invoices
-              </Text>
-              {merchantQuery.data!.recentInvoices.slice(0, 8).map((inv) => (
-                <Pressable
-                  key={inv.id}
-                  onPress={() => router.push({ pathname: '/pay/invoice/[id]', params: { id: inv.id } })}
-                  className="flex-row items-center justify-between rounded-2xl border border-neutral-200 bg-white p-3.5 dark:border-neutral-800 dark:bg-neutral-900"
-                >
-                  <View>
-                    <Text className="text-sm font-bold text-neutral-900 dark:text-white">
-                      {formatNgn(inv.amountNgn)}
-                    </Text>
-                    <Text className="text-xs text-neutral-500">
-                      {inv.tokenAmount} {inv.tokenSymbol} · {new Date(inv.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                    </Text>
-                  </View>
-                  <View className="flex-row items-center gap-2">
-                    <View
-                      className={`rounded-full px-2.5 py-1 ${
-                        inv.status === 'PAID'
-                          ? 'bg-emerald-100 dark:bg-emerald-950'
-                          : inv.status === 'PENDING'
-                            ? 'bg-amber-100 dark:bg-amber-950'
-                            : 'bg-neutral-200 dark:bg-neutral-800'
-                      }`}
-                    >
-                      <Text
-                        className={`text-[10px] font-bold ${
-                          inv.status === 'PAID'
-                            ? 'text-emerald-700 dark:text-emerald-300'
-                            : inv.status === 'PENDING'
-                              ? 'text-amber-700 dark:text-amber-300'
-                              : 'text-neutral-600 dark:text-neutral-400'
-                        }`}
-                      >
-                        {inv.status}
-                      </Text>
-                    </View>
-                    {inv.status === 'PAID' && inv.payment ? (
-                      <Pressable
-                        onPress={() =>
-                          void Share.share({
-                            message: `Owoda Verified Receipt\nMerchant: ${inv.merchantName}\nAmount: ${formatNgn(inv.payment!.amountNgnAtReceipt)} (${inv.tokenAmount} ${inv.tokenSymbol})\nTx: ${inv.payment!.signature}`,
-                          })
-                        }
-                      >
-                        <Ionicons name="share-outline" size={18} color="#059669" />
-                      </Pressable>
-                    ) : null}
-                  </View>
-                </Pressable>
-              ))}
-            </View>
-          ) : null}
-        </>
-      )}
-
-      {/* Live Naira Market Pulse (SOL, USDC, SKR, BONK, JUP) */}
-      <View className="gap-2.5">
-        <View className="flex-row items-center justify-between">
-          <Text className="text-sm font-bold text-neutral-900 dark:text-white">
-            Live Naira Rates
-          </Text>
-          <Pressable onPress={() => router.push('/markets')}>
-            <Text className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-              See all →
+          {/* Merchant Recent Invoices Ledger */}
+          <View style={{ gap: 10 }}>
+            <Text style={{ fontSize: 13, fontWeight: '700', color: palette.ink }}>
+              Recent Invoices
             </Text>
+            {(merchantQuery.data?.recentInvoices.length ?? 0) === 0 ? (
+              <View
+                style={{
+                  backgroundColor: palette.surface,
+                  borderRadius: 18,
+                  padding: 18,
+                  borderWidth: 1,
+                  borderColor: palette.hairline,
+                }}
+              >
+                <Text style={{ fontSize: 13, color: palette.muted }}>
+                  No invoices yet. Tap &ldquo;New ₦ Invoice&rdquo; to accept your first Solana payment.
+                </Text>
+              </View>
+            ) : (
+              <View
+                style={{
+                  backgroundColor: palette.surface,
+                  borderRadius: 18,
+                  overflow: 'hidden',
+                  borderWidth: 1,
+                  borderColor: palette.hairline,
+                }}
+              >
+                {merchantQuery.data!.recentInvoices.slice(0, 8).map((inv, idx, arr) => {
+                  const statusColor =
+                    inv.status === 'PAID'
+                      ? palette.positive
+                      : inv.status === 'PENDING'
+                        ? palette.caution
+                        : palette.muted
+                  return (
+                    <Pressable
+                      key={inv.id}
+                      onPress={() => router.push({ pathname: '/pay/invoice/[id]', params: { id: inv.id } })}
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        paddingHorizontal: 16,
+                        paddingVertical: 14,
+                        borderBottomWidth: idx === arr.length - 1 ? 0 : 1,
+                        borderBottomColor: palette.hairline,
+                      }}
+                    >
+                      <View style={{ gap: 2 }}>
+                        <NairaAmount amount={inv.amountNgn} size="md" color={palette.ink} />
+                        <Text style={[TABULAR_NUMS, { fontSize: 12, color: palette.muted }]}>
+                          {inv.tokenAmount} {inv.tokenSymbol} ·{' '}
+                          {new Date(inv.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        </Text>
+                      </View>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                          <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: statusColor }} />
+                          <Text style={{ fontSize: 12, fontWeight: '600', color: statusColor }}>
+                            {inv.status === 'PAID' ? 'Paid' : inv.status === 'PENDING' ? 'Pending' : 'Expired'}
+                          </Text>
+                        </View>
+                        {inv.status === 'PAID' && inv.payment ? (
+                          <Pressable
+                            hitSlop={10}
+                            onPress={() =>
+                              void Share.share({
+                                message: `Owoda Verified Receipt\nMerchant: ${inv.merchantName}\nAmount: ${formatNgn(inv.payment!.amountNgnAtReceipt)} (${inv.tokenAmount} ${inv.tokenSymbol})\nTx: ${inv.payment!.signature}`,
+                              })
+                            }
+                          >
+                            <Ionicons name="share-outline" size={18} color={palette.muted} />
+                          </Pressable>
+                        ) : null}
+                      </View>
+                    </Pressable>
+                  )
+                })}
+              </View>
+            )}
+          </View>
+        </>
+      ) : null}
+
+      {/* Live Naira Pulse (Grouped Hairline Table with Real CoinGecko Logos) */}
+      <View style={{ gap: 10 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Text style={{ fontSize: 13, fontWeight: '700', color: palette.ink }}>Live Naira Rates</Text>
+          <Pressable onPress={() => router.push('/markets')}>
+            <Text style={{ fontSize: 12, fontWeight: '600', color: palette.accent }}>All markets</Text>
           </Pressable>
         </View>
 
         {ratesQuery.isLoading ? (
-          <ActivityIndicator color="#059669" />
+          <SkeletonListRows count={5} />
         ) : (
-          <View className="gap-2">
-            {(rates?.tokens ?? []).map((t) => {
+          <View
+            style={{
+              backgroundColor: palette.surface,
+              borderRadius: 18,
+              overflow: 'hidden',
+              borderWidth: 1,
+              borderColor: palette.hairline,
+            }}
+          >
+            {(rates?.tokens ?? []).map((t, idx, arr) => {
               const up = (t.change24hPct ?? 0) >= 0
               return (
                 <Pressable
                   key={t.symbol}
                   onPress={() => router.push({ pathname: '/pay/token/[mint]', params: { mint: t.mainnetMint } })}
-                  className="flex-row items-center justify-between rounded-2xl border border-neutral-200 bg-white px-3.5 py-3 dark:border-neutral-800 dark:bg-neutral-900"
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    paddingHorizontal: 16,
+                    paddingVertical: 13,
+                    borderBottomWidth: idx === arr.length - 1 ? 0 : 1,
+                    borderBottomColor: palette.hairline,
+                  }}
                 >
-                  <View className="flex-row items-center gap-2.5">
-                    <View className="h-9 w-9 items-center justify-center rounded-full bg-neutral-100 dark:bg-neutral-800">
-                      <Text className="text-xs font-extrabold text-neutral-900 dark:text-white">
-                        {t.symbol}
-                      </Text>
-                    </View>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                    <TokenAvatar symbol={t.symbol} logoUrl={t.logoUrl} size={36} />
                     <View>
-                      <View className="flex-row items-center gap-1.5">
-                        <Text className="text-sm font-bold text-neutral-900 dark:text-white">{t.name}</Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                        <Text style={{ fontSize: 14, fontWeight: '700', color: palette.ink }}>{t.symbol}</Text>
                         {t.isSeekerEcosystem ? (
-                          <View className="rounded bg-emerald-100 px-1.5 py-0.5 dark:bg-emerald-950">
-                            <Text className="text-[9px] font-bold text-emerald-700 dark:text-emerald-300">
+                          <View
+                            style={{
+                              backgroundColor: palette.accentSoft,
+                              paddingHorizontal: 6,
+                              paddingVertical: 1.5,
+                              borderRadius: 6,
+                            }}
+                          >
+                            <Text style={{ fontSize: 9, fontWeight: '700', color: palette.accent }}>
                               SEEKER
                             </Text>
                           </View>
                         ) : null}
                       </View>
-                      <Text className="text-[11px] text-neutral-500">{formatUsd(t.priceUsd)}</Text>
+                      <Text style={{ fontSize: 12, color: palette.muted }}>{t.name}</Text>
                     </View>
                   </View>
-                  <View className="items-end">
-                    <Text className="text-sm font-bold text-neutral-900 dark:text-white">
-                      {formatNgn(t.priceNgn)}
-                    </Text>
-                    <Text className={`text-xs font-semibold ${up ? 'text-emerald-600' : 'text-red-500'}`}>
+                  <View style={{ alignItems: 'flex-end' }}>
+                    <NairaAmount amount={t.priceNgn} size="md" color={palette.ink} align="right" />
+                    <Text
+                      style={[
+                        TABULAR_NUMS,
+                        {
+                          fontSize: 11,
+                          fontWeight: '600',
+                          color: up ? palette.positive : palette.danger,
+                          marginTop: 1,
+                        },
+                      ]}
+                    >
                       {formatPct(t.change24hPct)}
                     </Text>
                   </View>
@@ -482,5 +660,61 @@ export function OwodaHomeScreen() {
 
       <CoinGeckoAttribution observedAt={rates?.observedAt} />
     </ScrollView>
+  )
+}
+
+function QuickActionButton({
+  icon,
+  label,
+  primary = false,
+  palette,
+  onPress,
+}: {
+  icon: keyof typeof Ionicons.glyphMap
+  label: string
+  primary?: boolean
+  palette: (typeof OWODA_COLORS)['light'] | (typeof OWODA_COLORS)['dark']
+  onPress: () => void
+}) {
+  return (
+    <Pressable
+      onPress={() => {
+        void Haptics.selectionAsync()
+        onPress()
+      }}
+      style={{
+        flex: 1,
+        backgroundColor: primary ? palette.accent : palette.surface,
+        borderWidth: primary ? 0 : 1,
+        borderColor: palette.hairline,
+        borderRadius: 14,
+        paddingVertical: 12,
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 4,
+      }}
+    >
+      <Ionicons name={icon} size={18} color={primary ? '#FFFFFF' : palette.ink} />
+      <Text
+        style={{
+          fontSize: 12,
+          fontWeight: '600',
+          color: primary ? '#FFFFFF' : palette.ink,
+        }}
+      >
+        {label}
+      </Text>
+    </Pressable>
+  )
+}
+
+function TerminalStat({ label, value, color }: { label: string; value: string; color: string }) {
+  return (
+    <View>
+      <Text style={{ fontSize: 10, color: OWODA_COLORS.terminal.muted }}>{label}</Text>
+      <Text style={[TABULAR_NUMS, { fontSize: 14, fontWeight: '700', color, marginTop: 1 }]}>
+        {value}
+      </Text>
+    </View>
   )
 }

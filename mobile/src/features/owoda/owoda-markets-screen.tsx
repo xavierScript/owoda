@@ -2,10 +2,14 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import * as Haptics from 'expo-haptics'
 import { router } from 'expo-router'
+import { useToast } from 'heroui-native/toast'
 import { useState } from 'react'
 import {
   ActivityIndicator,
   Alert,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -15,6 +19,7 @@ import {
   View,
 } from 'react-native'
 
+import { useTheme } from '@/features/shell/data-access/use-theme'
 import type { PriceAlertRecord } from './data-access/owoda-api'
 import {
   useCreatePriceAlert,
@@ -26,46 +31,99 @@ import {
   useTogglePriceAlert,
 } from './data-access/use-owoda-queries'
 import { CoinGeckoAttribution } from './ui/coingecko-attribution'
+import { NairaAmount } from './ui/naira-amount'
+import { OWODA_COLORS, TABULAR_NUMS } from './ui/owoda-tokens'
+import { SkeletonListRows } from './ui/skeleton'
+import { TokenAvatar } from './ui/token-avatar'
 import { formatNgn, formatPct } from './util/format-ngn'
 import { triggerLocalNotification } from './util/register-push-notifications'
 
 export function OwodaMarketsScreen() {
+  const { account } = useMobileWallet()
+  const { isDark } = useTheme()
+  const palette = isDark ? OWODA_COLORS.dark : OWODA_COLORS.light
+
   const [section, setSection] = useState<'DISCOVER' | 'WATCH'>('DISCOVER')
+  const alertsQuery = usePriceAlerts(account?.address?.toString())
+  const activeCount = (alertsQuery.data?.alerts ?? []).filter((a) => a.isActive).length
 
   return (
-    <View className="flex-1 bg-neutral-50 dark:bg-[#060A08]">
-      <View className="px-4 pb-2 pt-3">
-        <Text className="text-2xl font-extrabold text-neutral-900 dark:text-white">
-          Markets &amp; Watch
+    <View style={{ flex: 1, backgroundColor: palette.canvas }}>
+      <View style={{ paddingHorizontal: 18, paddingTop: 10, paddingBottom: 12, gap: 12 }}>
+        <Text style={{ fontSize: 22, fontWeight: '800', letterSpacing: -0.6, color: palette.ink }}>
+          Markets
         </Text>
-        <View className="mt-3 flex-row rounded-2xl border border-neutral-200 bg-neutral-100 p-1 dark:border-neutral-800 dark:bg-neutral-900">
+
+        <View
+          style={{
+            flexDirection: 'row',
+            backgroundColor: palette.subtle,
+            borderRadius: 14,
+            padding: 3,
+          }}
+        >
           <Pressable
-            onPress={() => setSection('DISCOVER')}
-            className={`flex-1 items-center rounded-xl py-2 ${
-              section === 'DISCOVER' ? 'bg-emerald-600' : 'bg-transparent'
-            }`}
+            onPress={() => {
+              void Haptics.selectionAsync()
+              setSection('DISCOVER')
+            }}
+            style={{
+              flex: 1,
+              alignItems: 'center',
+              paddingVertical: 8,
+              borderRadius: 11,
+              backgroundColor: section === 'DISCOVER' ? palette.surface : 'transparent',
+            }}
           >
             <Text
-              className={`text-xs font-bold ${
-                section === 'DISCOVER' ? 'text-white' : 'text-neutral-600 dark:text-neutral-400'
-              }`}
+              style={{
+                fontSize: 13,
+                fontWeight: section === 'DISCOVER' ? '700' : '500',
+                color: section === 'DISCOVER' ? palette.ink : palette.muted,
+              }}
             >
-              Discover Solana
+              Discover
             </Text>
           </Pressable>
           <Pressable
-            onPress={() => setSection('WATCH')}
-            className={`flex-1 items-center rounded-xl py-2 ${
-              section === 'WATCH' ? 'bg-emerald-600' : 'bg-transparent'
-            }`}
+            onPress={() => {
+              void Haptics.selectionAsync()
+              setSection('WATCH')
+            }}
+            style={{
+              flex: 1,
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 6,
+              paddingVertical: 8,
+              borderRadius: 11,
+              backgroundColor: section === 'WATCH' ? palette.surface : 'transparent',
+            }}
           >
             <Text
-              className={`text-xs font-bold ${
-                section === 'WATCH' ? 'text-white' : 'text-neutral-600 dark:text-neutral-400'
-              }`}
+              style={{
+                fontSize: 13,
+                fontWeight: section === 'WATCH' ? '700' : '500',
+                color: section === 'WATCH' ? palette.ink : palette.muted,
+              }}
             >
-              Price Watch Alerts
+              Price Watch
             </Text>
+            {activeCount > 0 ? (
+              <View
+                style={{
+                  backgroundColor: palette.accentSoft,
+                  paddingHorizontal: 6,
+                  paddingVertical: 1,
+                  borderRadius: 999,
+                }}
+              >
+                <Text style={[TABULAR_NUMS, { fontSize: 10, fontWeight: '700', color: palette.accent }]}>
+                  {activeCount}
+                </Text>
+              </View>
+            ) : null}
           </Pressable>
         </View>
       </View>
@@ -76,6 +134,9 @@ export function OwodaMarketsScreen() {
 }
 
 function DiscoverSubView() {
+  const { isDark } = useTheme()
+  const palette = isDark ? OWODA_COLORS.dark : OWODA_COLORS.light
+
   const [searchText, setSearchText] = useState('')
   const [filter, setFilter] = useState<'trending' | 'megafilter' | 'gainers'>('trending')
 
@@ -83,70 +144,101 @@ function DiscoverSubView() {
 
   return (
     <ScrollView
-      className="flex-1"
-      contentContainerClassName="gap-4 px-4 pb-10 pt-2"
+      style={{ flex: 1 }}
+      contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 32, gap: 14 }}
       refreshControl={
         <RefreshControl
           refreshing={discoverQuery.isRefetching}
           onRefresh={() => void discoverQuery.refetch()}
-          tintColor="#059669"
+          tintColor={palette.accent}
         />
       }
     >
       {/* Search Bar */}
-      <View className="flex-row items-center rounded-2xl border border-neutral-200 bg-white px-3.5 py-2.5 dark:border-neutral-800 dark:bg-neutral-900">
-        <Ionicons name="search" size={18} color="#9CA3AF" />
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          backgroundColor: palette.surface,
+          borderWidth: 1,
+          borderColor: palette.hairline,
+          borderRadius: 14,
+          paddingHorizontal: 13,
+          paddingVertical: 9,
+          gap: 8,
+        }}
+      >
+        <Ionicons name="search" size={17} color={palette.muted} />
         <TextInput
           value={searchText}
           onChangeText={setSearchText}
-          placeholder="Search Solana token name, symbol, or mint..."
-          placeholderTextColor="#9CA3AF"
+          placeholder="Search Solana token or paste mint..."
+          placeholderTextColor={palette.muted}
           autoCapitalize="none"
           autoCorrect={false}
-          className="ml-2 flex-1 text-sm text-neutral-900 dark:text-white"
+          style={{ flex: 1, fontSize: 13, color: palette.ink }}
         />
         {searchText ? (
           <Pressable onPress={() => setSearchText('')}>
-            <Ionicons name="close-circle" size={18} color="#9CA3AF" />
+            <Ionicons name="close-circle" size={17} color={palette.muted} />
           </Pressable>
         ) : null}
       </View>
 
-      {/* Filter Chips */}
+      {/* Filter Pills */}
       {!searchText.trim() ? (
-        <View className="flex-row gap-2">
+        <View style={{ flexDirection: 'row', gap: 8 }}>
           {[
-            { id: 'trending' as const, label: 'Trending Pools' },
-            { id: 'megafilter' as const, label: 'Solana Megafilter' },
-            { id: 'gainers' as const, label: 'Top Gainers' },
-          ].map((f) => (
-            <Pressable
-              key={f.id}
-              onPress={() => setFilter(f.id)}
-              className={`rounded-full px-3.5 py-1.5 ${
-                filter === f.id
-                  ? 'bg-emerald-600'
-                  : 'border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900'
-              }`}
-            >
-              <Text
-                className={`text-xs font-bold ${
-                  filter === f.id ? 'text-white' : 'text-neutral-700 dark:text-neutral-300'
-                }`}
+            { id: 'trending' as const, label: 'Trending' },
+            { id: 'megafilter' as const, label: 'Megafilter' },
+            { id: 'gainers' as const, label: 'Gainers' },
+          ].map((f) => {
+            const active = filter === f.id
+            return (
+              <Pressable
+                key={f.id}
+                onPress={() => {
+                  void Haptics.selectionAsync()
+                  setFilter(f.id)
+                }}
+                style={{
+                  backgroundColor: active ? palette.ink : palette.surface,
+                  borderWidth: active ? 0 : 1,
+                  borderColor: palette.hairline,
+                  paddingHorizontal: 14,
+                  paddingVertical: 7,
+                  borderRadius: 999,
+                }}
               >
-                {f.label}
-              </Text>
-            </Pressable>
-          ))}
+                <Text
+                  style={{
+                    fontSize: 12,
+                    fontWeight: '600',
+                    color: active ? palette.surface : palette.muted,
+                  }}
+                >
+                  {f.label}
+                </Text>
+              </Pressable>
+            )
+          })}
         </View>
       ) : null}
 
-      {/* Token List */}
+      {/* Grouped Hairline Market Table */}
       {discoverQuery.isLoading ? (
-        <ActivityIndicator size="large" color="#059669" style={{ marginTop: 32 }} />
+        <SkeletonListRows count={7} />
       ) : (
-        <View className="gap-2.5">
-          {(discoverQuery.data?.items ?? []).map((item) => {
+        <View
+          style={{
+            backgroundColor: palette.surface,
+            borderRadius: 18,
+            overflow: 'hidden',
+            borderWidth: 1,
+            borderColor: palette.hairline,
+          }}
+        >
+          {(discoverQuery.data?.items ?? []).map((item, idx, arr) => {
             const up = (item.change24hPct ?? 0) >= 0
             return (
               <Pressable
@@ -154,23 +246,43 @@ function DiscoverSubView() {
                 onPress={() =>
                   router.push({ pathname: '/pay/token/[mint]', params: { mint: item.mint } })
                 }
-                className="flex-row items-center justify-between rounded-2xl border border-neutral-200 bg-white p-3.5 dark:border-neutral-800 dark:bg-neutral-900"
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  paddingHorizontal: 16,
+                  paddingVertical: 13,
+                  borderBottomWidth: idx === arr.length - 1 ? 0 : 1,
+                  borderBottomColor: palette.hairline,
+                }}
               >
-                <View className="flex-1 pr-3">
-                  <Text className="text-sm font-bold text-neutral-900 dark:text-white" numberOfLines={1}>
-                    {item.symbol}{' '}
-                    <Text className="font-normal text-neutral-500">· {item.name}</Text>
-                  </Text>
-                  <Text className="mt-0.5 text-[11px] text-neutral-500">
-                    Vol {formatNgn(item.volume24hNgn, { compact: true })} · Liq{' '}
-                    {formatNgn(item.liquidityNgn, { compact: true })}
-                  </Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 11, flex: 1, paddingRight: 10 }}>
+                  <TokenAvatar symbol={item.symbol} logoUrl={item.logoUrl} size={36} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: 14, fontWeight: '700', color: palette.ink }} numberOfLines={1}>
+                      {item.symbol}{' '}
+                      <Text style={{ fontWeight: '400', color: palette.muted }}>{item.name}</Text>
+                    </Text>
+                    <Text style={[TABULAR_NUMS, { fontSize: 11, color: palette.muted, marginTop: 1 }]}>
+                      Vol {formatNgn(item.volume24hNgn, { compact: true })} · Liq{' '}
+                      {formatNgn(item.liquidityNgn, { compact: true })}
+                    </Text>
+                  </View>
                 </View>
-                <View className="items-end">
-                  <Text className="text-sm font-bold text-neutral-900 dark:text-white">
-                    {formatNgn(item.priceNgn)}
-                  </Text>
-                  <Text className={`text-xs font-semibold ${up ? 'text-emerald-600' : 'text-red-500'}`}>
+
+                <View style={{ alignItems: 'flex-end' }}>
+                  <NairaAmount amount={item.priceNgn} size="md" color={palette.ink} align="right" />
+                  <Text
+                    style={[
+                      TABULAR_NUMS,
+                      {
+                        fontSize: 11,
+                        fontWeight: '600',
+                        color: up ? palette.positive : palette.danger,
+                        marginTop: 1,
+                      },
+                    ]}
+                  >
                     {formatPct(item.change24hPct)}
                   </Text>
                 </View>
@@ -187,12 +299,17 @@ function DiscoverSubView() {
 
 function PriceWatchSubView() {
   const { account } = useMobileWallet()
-  const address = account?.address?.toString()
+  const { isDark } = useTheme()
+  const palette = isDark ? OWODA_COLORS.dark : OWODA_COLORS.light
+  const { toast } = useToast()
 
+  const address = account?.address?.toString()
+  const [sheetOpen, setSheetOpen] = useState(false)
   const [tokenInput, setTokenInput] = useState('SOL')
   const [conditionType, setConditionType] =
     useState<PriceAlertRecord['conditionType']>('PRICE_NGN_BELOW')
   const [thresholdStr, setThresholdStr] = useState('90000')
+  const [cooldownMinutes, setCooldownMinutes] = useState(30)
 
   const alertsQuery = usePriceAlerts(address)
   const notificationsQuery = useNotifications(address)
@@ -203,12 +320,22 @@ function PriceWatchSubView() {
 
   async function handleCreate() {
     if (!address) {
-      Alert.alert('Connect Wallet', 'Connect your Solana wallet to save Price Watch rules.')
+      toast.show({
+        label: 'Connect wallet first',
+        description: 'Connect your Solana wallet to save Price Watch rules.',
+        variant: 'warning',
+        placement: 'bottom',
+      })
       return
     }
     const threshold = Number(thresholdStr.replace(/,/g, ''))
     if (!threshold || threshold <= 0) {
-      Alert.alert('Invalid threshold', 'Enter a positive threshold value.')
+      toast.show({
+        label: 'Invalid threshold',
+        description: 'Enter a positive Naira or percentage threshold.',
+        variant: 'warning',
+        placement: 'bottom',
+      })
       return
     }
 
@@ -218,15 +345,23 @@ function PriceWatchSubView() {
         tokenMintOrSymbol: tokenInput.trim(),
         conditionType,
         threshold,
-        cooldownMinutes: 15,
+        cooldownMinutes,
       })
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
-      Alert.alert(
-        'Alert Created',
-        `Monitoring ${res.alert.tokenSymbol} (live: ${formatNgn(res.currentPriceNgn)}).`,
-      )
+      setSheetOpen(false)
+      toast.show({
+        label: `Watching ${res.alert.tokenSymbol}`,
+        description: `Current CoinGecko valuation: ${formatNgn(res.currentPriceNgn)}.`,
+        variant: 'success',
+        placement: 'bottom',
+      })
     } catch (err) {
-      Alert.alert('Could not create alert', err instanceof Error ? err.message : String(err))
+      toast.show({
+        label: 'Could not save rule',
+        description: err instanceof Error ? err.message : String(err),
+        variant: 'danger',
+        placement: 'bottom',
+      })
     }
   }
 
@@ -237,194 +372,420 @@ function PriceWatchSubView() {
       if (res.triggered > 0) {
         void triggerLocalNotification(
           `Owoda Price Watch (${res.triggered} triggered)`,
-          'Open Markets → Price Watch to inspect live market context.',
+          'Open Markets → Price Watch to view live CoinGecko market context.',
         )
       }
-      Alert.alert(
-        'Alerts Evaluated',
-        `Checked ${res.checked} active rule(s). Triggered: ${res.triggered}.`,
-      )
+      toast.show({
+        label: 'Watch rules checked',
+        description: `Evaluated ${res.checked} active rule(s) · ${res.triggered} triggered.`,
+        variant: res.triggered > 0 ? 'success' : 'default',
+        placement: 'bottom',
+      })
     } catch (err) {
-      Alert.alert('Evaluation error', err instanceof Error ? err.message : String(err))
+      toast.show({
+        label: 'Evaluation failed',
+        description: err instanceof Error ? err.message : String(err),
+        variant: 'danger',
+        placement: 'bottom',
+      })
     }
+  }
+
+  function confirmDelete(alert: PriceAlertRecord) {
+    Alert.alert(
+      'Delete watch rule?',
+      `Stop monitoring ${alert.tokenSymbol}?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: () => deleteAlert.mutate(alert.id),
+        },
+      ],
+    )
   }
 
   const conditionOptions: { id: PriceAlertRecord['conditionType']; label: string }[] = [
     { id: 'PRICE_NGN_BELOW', label: '₦ Below' },
     { id: 'PRICE_NGN_ABOVE', label: '₦ Above' },
     { id: 'CHANGE_24H_PCT', label: '24h % Move' },
-    { id: 'LIQUIDITY_DROP_PCT', label: 'Liq Drop %' },
+    { id: 'LIQUIDITY_DROP_PCT', label: 'Liquidity Drop %' },
   ]
 
   return (
-    <ScrollView
-      className="flex-1"
-      contentContainerClassName="gap-4 px-4 pb-10 pt-2"
-    >
-      {/* Create Alert Form */}
-      <View className="gap-3 rounded-3xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
-        <Text className="text-sm font-bold text-neutral-900 dark:text-white">
-          New Smart Price Watch Rule
-        </Text>
-
-        <View className="flex-row gap-2">
-          {['SOL', 'USDC', 'SKR', 'BONK', 'JUP'].map((sym) => (
-            <Pressable
-              key={sym}
-              onPress={() => setTokenInput(sym)}
-              className={`rounded-full px-3 py-1.5 ${
-                tokenInput.toUpperCase() === sym
-                  ? 'bg-emerald-600'
-                  : 'bg-neutral-100 dark:bg-neutral-800'
-              }`}
-            >
-              <Text
-                className={`text-xs font-bold ${
-                  tokenInput.toUpperCase() === sym
-                    ? 'text-white'
-                    : 'text-neutral-700 dark:text-neutral-300'
-                }`}
-              >
-                {sym}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-
-        <TextInput
-          value={tokenInput}
-          onChangeText={setTokenInput}
-          placeholder="Token symbol or Solana mint address"
-          placeholderTextColor="#9CA3AF"
-          autoCapitalize="none"
-          className="rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2.5 text-sm text-neutral-900 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
-        />
-
-        <View className="flex-row flex-wrap gap-2">
-          {conditionOptions.map((c) => (
-            <Pressable
-              key={c.id}
-              onPress={() => setConditionType(c.id)}
-              className={`rounded-xl border px-3 py-2 ${
-                conditionType === c.id
-                  ? 'border-emerald-600 bg-emerald-50 dark:bg-emerald-950/60'
-                  : 'border-neutral-200 dark:border-neutral-700'
-              }`}
-            >
-              <Text
-                className={`text-xs font-semibold ${
-                  conditionType === c.id
-                    ? 'text-emerald-700 dark:text-emerald-300'
-                    : 'text-neutral-600 dark:text-neutral-400'
-                }`}
-              >
-                {c.label}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-
-        <TextInput
-          value={thresholdStr}
-          onChangeText={setThresholdStr}
-          keyboardType="numeric"
-          placeholder={conditionType.includes('NGN') ? 'Target in ₦ NGN' : 'Threshold % (e.g. 5 or 15)'}
-          placeholderTextColor="#9CA3AF"
-          className="rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2.5 text-sm text-neutral-900 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
-        />
-
-        <View className="flex-row gap-2">
-          <Pressable
-            disabled={createAlert.isPending}
-            onPress={() => void handleCreate()}
-            className="flex-1 items-center rounded-xl bg-emerald-600 py-3"
-          >
-            {createAlert.isPending ? (
-              <ActivityIndicator color="#FFFFFF" />
-            ) : (
-              <Text className="text-xs font-bold text-white">Save Alert</Text>
-            )}
-          </Pressable>
-          <Pressable
-            disabled={evaluateNow.isPending}
-            onPress={() => void handleEvaluateNow()}
-            className="items-center justify-center rounded-xl border border-emerald-600 px-4 py-3"
-          >
-            <Text className="text-xs font-bold text-emerald-700 dark:text-emerald-400">
-              {evaluateNow.isPending ? 'Checking...' : 'Check Now'}
-            </Text>
-          </Pressable>
-        </View>
-      </View>
-
-      {/* Active Rules List */}
-      <View className="gap-2.5">
-        <Text className="text-sm font-bold text-neutral-900 dark:text-white">
-          Your Active Watch Rules
-        </Text>
-        {!address ? (
-          <Text className="text-xs text-neutral-500">Connect your wallet to manage Price Watch rules.</Text>
-        ) : (alertsQuery.data?.alerts.length ?? 0) === 0 ? (
-          <Text className="text-xs text-neutral-500">No Price Watch rules yet. Add one above!</Text>
-        ) : (
-          alertsQuery.data!.alerts.map((alert) => (
-            <View
-              key={alert.id}
-              className="flex-row items-center justify-between rounded-2xl border border-neutral-200 bg-white p-3.5 dark:border-neutral-800 dark:bg-neutral-900"
-            >
-              <View className="flex-1 pr-2">
-                <Text className="text-sm font-bold text-neutral-900 dark:text-white">
-                  {alert.tokenSymbol} ·{' '}
-                  {alert.conditionType === 'PRICE_NGN_ABOVE'
-                    ? `Above ${formatNgn(alert.threshold)}`
-                    : alert.conditionType === 'PRICE_NGN_BELOW'
-                      ? `Below ${formatNgn(alert.threshold)}`
-                      : alert.conditionType === 'CHANGE_24H_PCT'
-                        ? `24h Move ≥ ${alert.threshold}%`
-                        : `Liquidity Drop ≥ ${alert.threshold}%`}
-                </Text>
-                <Text className="mt-0.5 text-[11px] text-neutral-500">
-                  Cooldown: {alert.cooldownMinutes}m
-                  {alert.lastObservedValue ? ` · Last: ${formatNgn(alert.lastObservedValue)}` : ''}
-                </Text>
-              </View>
-              <View className="flex-row items-center gap-2">
-                <Switch
-                  value={alert.isActive}
-                  onValueChange={(v) => toggleAlert.mutate({ id: alert.id, isActive: v })}
-                  trackColor={{ true: '#059669', false: '#9CA3AF' }}
-                />
-                <Pressable onPress={() => deleteAlert.mutate(alert.id)}>
-                  <Ionicons name="trash-outline" size={18} color="#EF4444" />
-                </Pressable>
-              </View>
-            </View>
-          ))
-        )}
-      </View>
-
-      {/* Triggered Notifications Feed */}
-      {address && (notificationsQuery.data?.notifications.length ?? 0) > 0 ? (
-        <View className="gap-2.5">
-          <Text className="text-sm font-bold text-neutral-900 dark:text-white">
-            Recent Notifications
+    <>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 32, gap: 18 }}
+      >
+        {/* Clean Action Header (State-First, No Bulky Inline Form!) */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Text style={{ fontSize: 13, fontWeight: '700', color: palette.ink }}>
+            Active Watch Rules
           </Text>
-          {notificationsQuery.data!.notifications.slice(0, 10).map((n) => (
-            <View
-              key={n.id}
-              className="gap-1 rounded-2xl border border-emerald-200/60 bg-emerald-50/50 p-3.5 dark:border-emerald-900/50 dark:bg-emerald-950/30"
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Pressable
+              disabled={evaluateNow.isPending}
+              onPress={() => void handleEvaluateNow()}
+              style={{
+                borderWidth: 1,
+                borderColor: palette.hairline,
+                backgroundColor: palette.surface,
+                paddingHorizontal: 12,
+                paddingVertical: 7,
+                borderRadius: 999,
+              }}
             >
-              <Text className="text-xs font-bold text-neutral-900 dark:text-white">{n.title}</Text>
-              <Text className="text-xs text-neutral-600 dark:text-neutral-300">{n.body}</Text>
-              <Text className="text-[10px] text-neutral-400">
-                {new Date(n.createdAt).toLocaleString()}
+              <Text style={{ fontSize: 12, fontWeight: '600', color: palette.ink }}>
+                {evaluateNow.isPending ? 'Checking...' : 'Check Now'}
               </Text>
-            </View>
-          ))}
+            </Pressable>
+            <Pressable
+              onPress={() => {
+                void Haptics.selectionAsync()
+                setSheetOpen(true)
+              }}
+              style={{
+                backgroundColor: palette.accent,
+                paddingHorizontal: 13,
+                paddingVertical: 7,
+                borderRadius: 999,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 4,
+              }}
+            >
+              <Ionicons name="add" size={14} color="#FFFFFF" />
+              <Text style={{ fontSize: 12, fontWeight: '700', color: '#FFFFFF' }}>New Alert</Text>
+            </Pressable>
+          </View>
         </View>
-      ) : null}
 
-      <CoinGeckoAttribution />
-    </ScrollView>
+        {/* Active Rules Grouped Surface */}
+        {!address ? (
+          <View
+            style={{
+              backgroundColor: palette.surface,
+              borderRadius: 18,
+              padding: 18,
+              borderWidth: 1,
+              borderColor: palette.hairline,
+            }}
+          >
+            <Text style={{ fontSize: 13, color: palette.muted }}>
+              Connect your Solana wallet to set Naira price, volatility, and liquidity alerts.
+            </Text>
+          </View>
+        ) : alertsQuery.isLoading ? (
+          <SkeletonListRows count={3} />
+        ) : (alertsQuery.data?.alerts.length ?? 0) === 0 ? (
+          <View
+            style={{
+              backgroundColor: palette.surface,
+              borderRadius: 18,
+              padding: 20,
+              borderWidth: 1,
+              borderColor: palette.hairline,
+              gap: 6,
+            }}
+          >
+            <Text style={{ fontSize: 14, fontWeight: '700', color: palette.ink }}>
+              No watch rules yet
+            </Text>
+            <Text style={{ fontSize: 12, color: palette.muted, lineHeight: 18 }}>
+              Track SOL, USDC, SKR, or any Solana token by Naira target or DEX pool liquidity drop.
+            </Text>
+          </View>
+        ) : (
+          <View
+            style={{
+              backgroundColor: palette.surface,
+              borderRadius: 18,
+              overflow: 'hidden',
+              borderWidth: 1,
+              borderColor: palette.hairline,
+            }}
+          >
+            {alertsQuery.data!.alerts.map((alert, idx, arr) => (
+              <View
+                key={alert.id}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  paddingHorizontal: 16,
+                  paddingVertical: 14,
+                  borderBottomWidth: idx === arr.length - 1 ? 0 : 1,
+                  borderBottomColor: palette.hairline,
+                }}
+              >
+                <View style={{ flex: 1, paddingRight: 10 }}>
+                  <Text style={[TABULAR_NUMS, { fontSize: 14, fontWeight: '700', color: palette.ink }]}>
+                    {alert.tokenSymbol} ·{' '}
+                    {alert.conditionType === 'PRICE_NGN_ABOVE'
+                      ? `Above ${formatNgn(alert.threshold)}`
+                      : alert.conditionType === 'PRICE_NGN_BELOW'
+                        ? `Below ${formatNgn(alert.threshold)}`
+                        : alert.conditionType === 'CHANGE_24H_PCT'
+                          ? `24h Move ≥ ${alert.threshold}%`
+                          : `Liquidity Drop ≥ ${alert.threshold}%`}
+                  </Text>
+                  <Text style={[TABULAR_NUMS, { fontSize: 11, color: palette.muted, marginTop: 2 }]}>
+                    {alert.cooldownMinutes}m cooldown
+                    {alert.lastObservedValue ? ` · Last ${formatNgn(alert.lastObservedValue)}` : ''}
+                  </Text>
+                </View>
+
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <Switch
+                    value={alert.isActive}
+                    onValueChange={(v) => toggleAlert.mutate({ id: alert.id, isActive: v })}
+                    trackColor={{ true: palette.accent, false: palette.hairline }}
+                  />
+                  <Pressable hitSlop={8} onPress={() => confirmDelete(alert)}>
+                    <Ionicons name="trash-outline" size={17} color={palette.muted} />
+                  </Pressable>
+                </View>
+              </View>
+            ))}
+          </View>
+        )}
+
+        {/* Triggered Notification Feed */}
+        {address && (notificationsQuery.data?.notifications.length ?? 0) > 0 ? (
+          <View style={{ gap: 10 }}>
+            <Text style={{ fontSize: 13, fontWeight: '700', color: palette.ink }}>
+              Triggered Alerts &amp; Receipts
+            </Text>
+            <View
+              style={{
+                backgroundColor: palette.surface,
+                borderRadius: 18,
+                overflow: 'hidden',
+                borderWidth: 1,
+                borderColor: palette.hairline,
+              }}
+            >
+              {notificationsQuery.data!.notifications.slice(0, 10).map((n, idx, arr) => (
+                <View
+                  key={n.id}
+                  style={{
+                    paddingHorizontal: 16,
+                    paddingVertical: 13,
+                    gap: 3,
+                    borderBottomWidth: idx === arr.length - 1 ? 0 : 1,
+                    borderBottomColor: palette.hairline,
+                  }}
+                >
+                  <Text style={{ fontSize: 13, fontWeight: '700', color: palette.ink }}>{n.title}</Text>
+                  <Text style={{ fontSize: 12, color: palette.muted, lineHeight: 17 }}>{n.body}</Text>
+                  <Text style={{ fontSize: 10, color: palette.muted, marginTop: 2 }}>
+                    {new Date(n.createdAt).toLocaleString()}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        ) : null}
+
+        <CoinGeckoAttribution />
+      </ScrollView>
+
+      {/* Focused Bottom Sheet Modal for Creating a New Watch Rule */}
+      <Modal
+        visible={sheetOpen}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setSheetOpen(false)}
+      >
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.45)' }}
+        >
+          <Pressable style={{ flex: 1 }} onPress={() => setSheetOpen(false)} />
+          <View
+            style={{
+              backgroundColor: palette.surface,
+              borderTopLeftRadius: 24,
+              borderTopRightRadius: 24,
+              padding: 20,
+              gap: 16,
+            }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Text style={{ fontSize: 17, fontWeight: '800', color: palette.ink }}>
+                New Price Watch Rule
+              </Text>
+              <Pressable onPress={() => setSheetOpen(false)} hitSlop={10}>
+                <Ionicons name="close" size={22} color={palette.muted} />
+              </Pressable>
+            </View>
+
+            <View style={{ gap: 8 }}>
+              <Text style={{ fontSize: 11, fontWeight: '600', color: palette.muted, textTransform: 'uppercase' }}>
+                Asset
+              </Text>
+              <View style={{ flexDirection: 'row', gap: 7 }}>
+                {['SOL', 'USDC', 'SKR', 'BONK', 'JUP'].map((sym) => {
+                  const selected = tokenInput.toUpperCase() === sym
+                  return (
+                    <Pressable
+                      key={sym}
+                      onPress={() => setTokenInput(sym)}
+                      style={{
+                        backgroundColor: selected ? palette.ink : palette.subtle,
+                        paddingHorizontal: 12,
+                        paddingVertical: 6,
+                        borderRadius: 999,
+                      }}
+                    >
+                      <Text
+                        style={{
+                          fontSize: 12,
+                          fontWeight: '700',
+                          color: selected ? palette.surface : palette.ink,
+                        }}
+                      >
+                        {sym}
+                      </Text>
+                    </Pressable>
+                  )
+                })}
+              </View>
+              <TextInput
+                value={tokenInput}
+                onChangeText={setTokenInput}
+                placeholder="Symbol or Solana mint address"
+                placeholderTextColor={palette.muted}
+                autoCapitalize="none"
+                style={{
+                  backgroundColor: palette.subtle,
+                  borderRadius: 12,
+                  paddingHorizontal: 14,
+                  paddingVertical: 11,
+                  fontSize: 13,
+                  color: palette.ink,
+                }}
+              />
+            </View>
+
+            <View style={{ gap: 8 }}>
+              <Text style={{ fontSize: 11, fontWeight: '600', color: palette.muted, textTransform: 'uppercase' }}>
+                Condition
+              </Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {conditionOptions.map((c) => {
+                  const selected = conditionType === c.id
+                  return (
+                    <Pressable
+                      key={c.id}
+                      onPress={() => setConditionType(c.id)}
+                      style={{
+                        borderWidth: 1,
+                        borderColor: selected ? palette.accent : palette.hairline,
+                        backgroundColor: selected ? palette.accentSoft : palette.surface,
+                        paddingHorizontal: 12,
+                        paddingVertical: 8,
+                        borderRadius: 12,
+                      }}
+                    >
+                      <Text
+                        style={{
+                          fontSize: 12,
+                          fontWeight: '600',
+                          color: selected ? palette.accent : palette.ink,
+                        }}
+                      >
+                        {c.label}
+                      </Text>
+                    </Pressable>
+                  )
+                })}
+              </View>
+            </View>
+
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <View style={{ flex: 1, gap: 6 }}>
+                <Text style={{ fontSize: 11, fontWeight: '600', color: palette.muted, textTransform: 'uppercase' }}>
+                  {conditionType.includes('NGN') ? 'Target (₦ NGN)' : 'Threshold (%)'}
+                </Text>
+                <TextInput
+                  value={thresholdStr}
+                  onChangeText={setThresholdStr}
+                  keyboardType="numeric"
+                  placeholder={conditionType.includes('NGN') ? '90000' : '15'}
+                  placeholderTextColor={palette.muted}
+                  style={[
+                    TABULAR_NUMS,
+                    {
+                      backgroundColor: palette.subtle,
+                      borderRadius: 12,
+                      paddingHorizontal: 14,
+                      paddingVertical: 11,
+                      fontSize: 14,
+                      fontWeight: '700',
+                      color: palette.ink,
+                    },
+                  ]}
+                />
+              </View>
+
+              <View style={{ gap: 6 }}>
+                <Text style={{ fontSize: 11, fontWeight: '600', color: palette.muted, textTransform: 'uppercase' }}>
+                  Cooldown
+                </Text>
+                <View style={{ flexDirection: 'row', gap: 6 }}>
+                  {[15, 30, 60].map((m) => (
+                    <Pressable
+                      key={m}
+                      onPress={() => setCooldownMinutes(m)}
+                      style={{
+                        backgroundColor: cooldownMinutes === m ? palette.ink : palette.subtle,
+                        paddingHorizontal: 10,
+                        paddingVertical: 11,
+                        borderRadius: 12,
+                      }}
+                    >
+                      <Text
+                        style={[
+                          TABULAR_NUMS,
+                          {
+                            fontSize: 12,
+                            fontWeight: '700',
+                            color: cooldownMinutes === m ? palette.surface : palette.ink,
+                          },
+                        ]}
+                      >
+                        {m}m
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </View>
+            </View>
+
+            <Pressable
+              disabled={createAlert.isPending}
+              onPress={() => void handleCreate()}
+              style={{
+                backgroundColor: palette.accent,
+                borderRadius: 14,
+                paddingVertical: 15,
+                alignItems: 'center',
+              }}
+            >
+              {createAlert.isPending ? (
+                <ActivityIndicator color="#FFFFFF" />
+              ) : (
+                <Text style={{ fontSize: 14, fontWeight: '700', color: '#FFFFFF' }}>
+                  Save Watch Rule
+                </Text>
+              )}
+            </Pressable>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
+    </>
   )
 }

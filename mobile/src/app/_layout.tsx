@@ -15,7 +15,7 @@ export default function Layout() {
 }
 
 function AppTabs() {
-  const { backgroundColor, isDark, mutedColor, tintColor } = useTheme()
+  const { backgroundColor, hairlineColor, mutedColor, surfaceColor, tintColor } = useTheme()
   const mode = useOwodaMode()
 
   return (
@@ -26,17 +26,25 @@ function AppTabs() {
         tabBarActiveTintColor: tintColor,
         tabBarHideOnKeyboard: true,
         tabBarInactiveTintColor: mutedColor,
+        tabBarLabelStyle: {
+          fontSize: 11,
+          fontWeight: '600',
+        },
         tabBarStyle: {
-          backgroundColor,
-          borderTopColor: isDark ? '#1F2937' : '#E5E7EB',
+          backgroundColor: surfaceColor,
+          borderTopColor: hairlineColor,
+          borderTopWidth: 1,
+          height: 60,
+          paddingBottom: 6,
+          paddingTop: 4,
         },
       }}
     >
       <Tabs.Screen
         name="(wallet)"
         options={{
-          tabBarIcon: ({ color, focused, size }) => (
-            <Ionicons color={color as string} name={focused ? 'home' : 'home-outline'} size={size} />
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons color={color as string} name={focused ? 'home' : 'home-outline'} size={22} />
           ),
           title: mode === 'MERCHANT' ? 'Overview' : 'Home',
         }}
@@ -44,21 +52,29 @@ function AppTabs() {
       <Tabs.Screen
         name="pay"
         options={{
-          tabBarIcon: ({ color, focused, size }) => (
+          tabBarIcon: ({ color, focused }) => (
             <Ionicons
               color={color as string}
-              name={focused ? (mode === 'MERCHANT' ? 'qr-code' : 'scan') : mode === 'MERCHANT' ? 'qr-code-outline' : 'scan-outline'}
-              size={size}
+              name={
+                focused
+                  ? mode === 'MERCHANT'
+                    ? 'grid'
+                    : 'scan'
+                  : mode === 'MERCHANT'
+                    ? 'grid-outline'
+                    : 'scan-outline'
+              }
+              size={22}
             />
           ),
-          title: mode === 'MERCHANT' ? 'Charge' : 'Pay',
+          title: mode === 'MERCHANT' ? 'POS' : 'Pay',
         }}
       />
       <Tabs.Screen
         name="markets"
         options={{
-          tabBarIcon: ({ color, focused, size }) => (
-            <Ionicons color={color as string} name={focused ? 'pulse' : 'pulse-outline'} size={size} />
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons color={color as string} name={focused ? 'pulse' : 'pulse-outline'} size={22} />
           ),
           title: 'Markets',
         }}
@@ -66,8 +82,8 @@ function AppTabs() {
       <Tabs.Screen
         name="settings"
         options={{
-          tabBarIcon: ({ color, focused, size }) => (
-            <Ionicons color={color as string} name={focused ? 'person-circle' : 'person-circle-outline'} size={size} />
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons color={color as string} name={focused ? 'person' : 'person-outline'} size={22} />
           ),
           title: 'Profile',
         }}

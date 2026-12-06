@@ -1,74 +1,249 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { Text, View } from 'react-native'
+import { useState } from 'react'
+import { Pressable, Text, View } from 'react-native'
+import { useTheme } from '@/features/shell/data-access/use-theme'
 import type { SafetyCheckResult } from '../data-access/owoda-api'
+import { OWODA_COLORS, TABULAR_NUMS } from './owoda-tokens'
 
-export function SafetyVerdictCard({ safety }: { safety: SafetyCheckResult }) {
-  const palette =
+export function SafetyVerdictCard({
+  safety,
+  compact = false,
+  securityMeta,
+  top10Pct,
+}: {
+  safety: SafetyCheckResult
+  compact?: boolean
+  securityMeta?: {
+    gtVerified: boolean
+    gtScore: number | null
+    mintAuthority: string
+    freezeAuthority: string
+    buys24h: number
+    sells24h: number
+  }
+  top10Pct?: number | null
+}) {
+  const { isDark } = useTheme()
+  const palette = isDark ? OWODA_COLORS.dark : OWODA_COLORS.light
+  // In compact checkout mode, stay collapsed for SAFE tokens so the Pay CTA stays above the fold;
+  // auto-expand whenever CoinGecko flags CAUTION or HIGH_RISK!
+  const [expanded, setExpanded] = useState(!compact || safety.verdict !== 'SAFE')
+
+  const tone =
     safety.verdict === 'SAFE'
       ? {
-          bg: 'bg-emerald-50 dark:bg-emerald-950/50',
-          border: 'border-emerald-200 dark:border-emerald-800',
-          badgeBg: 'bg-emerald-600',
-          title: 'Safe to Transact',
+          color: palette.positive,
+          soft: palette.accentSoft,
+          label: 'Safe',
           icon: 'shield-checkmark' as const,
-          iconColor: '#059669',
         }
       : safety.verdict === 'CAUTION'
         ? {
-            bg: 'bg-amber-50 dark:bg-amber-950/40',
-            border: 'border-amber-200 dark:border-amber-800',
-            badgeBg: 'bg-amber-600',
-            title: 'Review Before Signing',
+            color: palette.caution,
+            soft: palette.cautionSoft,
+            label: 'Caution',
             icon: 'warning' as const,
-            iconColor: '#D97706',
           }
         : {
-            bg: 'bg-red-50 dark:bg-red-950/40',
-            border: 'border-red-200 dark:border-red-800',
-            badgeBg: 'bg-red-600',
-            title: 'High Risk Token',
+            color: palette.danger,
+            soft: palette.dangerSoft,
+            label: 'High Risk',
             icon: 'alert-circle' as const,
-            iconColor: '#DC2626',
           }
 
+  const passTags = safety.flags
+    .slice(0, 2)
+    .map((f) => f.label.replace(/\s*\(.*?\)/g, ''))
+    .join(' · ')
+
   return (
-    <View className={`gap-3 rounded-2xl border p-4 ${palette.bg} ${palette.border}`}>
-      <View className="flex-row items-center justify-between">
-        <View className="flex-row items-center gap-2">
-          <Ionicons name={palette.icon} size={22} color={palette.iconColor} />
-          <View>
-            <Text className="text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
-              Owoda CoinGecko Safety Guard
+    <View
+      style={{
+        backgroundColor: palette.surface,
+        borderRadius: 18,
+        overflow: 'hidden',
+        borderWidth: safety.verdict === 'SAFE' ? 1 : 1.5,
+        borderColor: safety.verdict === 'SAFE' ? palette.hairline : tone.color,
+      }}
+    >
+      <Pressable
+        onPress={() => setExpanded((v) => !v)}
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          paddingHorizontal: 16,
+          paddingVertical: 14,
+        }}
+      >
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, paddingRight: 8 }}>
+          <View
+            style={{
+              width: 32,
+              height: 32,
+              borderRadius: 16,
+              backgroundColor: tone.soft,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Ionicons name={tone.icon} size={17} color={tone.color} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <Text style={{ fontSize: 13, fontWeight: '700', color: palette.ink }}>
+                {tone.label}
+              </Text>
+              <Text style={[TABULAR_NUMS, { fontSize: 12, fontWeight: '700', color: tone.color }]}>
+                {safety.score}/100
+              </Text>
+            </View>
+            <Text style={{ fontSize: 11, color: palette.muted, marginTop: 1 }} numberOfLines={1}>
+              {passTags || safety.summary}
             </Text>
-            <Text className="text-base font-bold text-neutral-900 dark:text-white">{palette.title}</Text>
           </View>
         </View>
-        <View className={`rounded-full px-3 py-1 ${palette.badgeBg}`}>
-          <Text className="text-xs font-bold text-white">{safety.score}/100</Text>
-        </View>
-      </View>
+        <Ionicons
+          name={expanded ? 'chevron-up' : 'chevron-down'}
+          size={18}
+          color={palette.muted}
+        />
+      </Pressable>
 
-      <Text className="text-xs leading-5 text-neutral-700 dark:text-neutral-300">{safety.summary}</Text>
+      {expanded ? (
+        <View
+          style={{
+            borderTopWidth: 1,
+            borderTopColor: palette.hairline,
+            paddingHorizontal: 16,
+            paddingVertical: 14,
+            gap: 12,
+          }}
+        >
+          <Text style={{ fontSize: 12, lineHeight: 18, color: palette.muted }}>
+            {safety.summary}
+          </Text>
 
-      <View className="gap-2 pt-1">
-        {safety.flags.map((flag, idx) => {
-          const icon =
-            flag.level === 'pass'
-              ? { name: 'checkmark-circle' as const, color: '#059669' }
-              : flag.level === 'warn'
-                ? { name: 'alert-circle' as const, color: '#D97706' }
-                : { name: 'close-circle' as const, color: '#DC2626' }
-          return (
-            <View key={`${flag.label}-${idx}`} className="flex-row items-start gap-2">
-              <Ionicons name={icon.name} size={16} color={icon.color} style={{ marginTop: 1 }} />
-              <View className="flex-1">
-                <Text className="text-xs font-semibold text-neutral-900 dark:text-neutral-100">{flag.label}</Text>
-                <Text className="text-[11px] text-neutral-600 dark:text-neutral-400">{flag.detail}</Text>
+          {securityMeta ? (
+            <View
+              style={{
+                flexDirection: 'row',
+                flexWrap: 'wrap',
+                gap: 8,
+              }}
+            >
+              <AuditCell
+                label="Mint Authority"
+                value={securityMeta.mintAuthority === 'no' ? 'Renounced' : securityMeta.mintAuthority}
+                palette={palette}
+              />
+              <AuditCell
+                label="Freeze Authority"
+                value={securityMeta.freezeAuthority === 'no' ? 'Disabled' : securityMeta.freezeAuthority}
+                palette={palette}
+              />
+              <AuditCell
+                label="GT Score"
+                value={securityMeta.gtScore !== null ? `${Math.round(securityMeta.gtScore)}/100` : 'Unscored'}
+                palette={palette}
+              />
+              <AuditCell
+                label="24h Buys / Sells"
+                value={`${securityMeta.buys24h.toLocaleString()} / ${securityMeta.sells24h.toLocaleString()}`}
+                palette={palette}
+              />
+            </View>
+          ) : null}
+
+          {typeof top10Pct === 'number' ? (
+            <View style={{ gap: 6 }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                <Text style={{ fontSize: 11, fontWeight: '600', color: palette.muted }}>
+                  Holder Concentration (Top 10)
+                </Text>
+                <Text style={[TABULAR_NUMS, { fontSize: 11, fontWeight: '700', color: palette.ink }]}>
+                  {top10Pct.toFixed(1)}% · Rest {(100 - top10Pct).toFixed(1)}%
+                </Text>
+              </View>
+              <View
+                style={{
+                  height: 7,
+                  borderRadius: 4,
+                  backgroundColor: palette.subtle,
+                  overflow: 'hidden',
+                  flexDirection: 'row',
+                }}
+              >
+                <View
+                  style={{
+                    width: `${Math.min(100, Math.max(2, top10Pct))}%`,
+                    backgroundColor: top10Pct > 65 ? palette.danger : top10Pct > 40 ? palette.caution : palette.accent,
+                  }}
+                />
               </View>
             </View>
-          )
-        })}
-      </View>
+          ) : null}
+
+          <View style={{ gap: 10 }}>
+            {safety.flags.map((flag, idx) => {
+              const flagColor =
+                flag.level === 'pass'
+                  ? palette.positive
+                  : flag.level === 'warn'
+                    ? palette.caution
+                    : palette.danger
+              const flagIcon =
+                flag.level === 'pass'
+                  ? ('checkmark-circle' as const)
+                  : flag.level === 'warn'
+                    ? ('alert-circle' as const)
+                    : ('close-circle' as const)
+              return (
+                <View key={`${flag.label}-${idx}`} style={{ flexDirection: 'row', gap: 9 }}>
+                  <Ionicons name={flagIcon} size={15} color={flagColor} style={{ marginTop: 1 }} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: 12, fontWeight: '600', color: palette.ink }}>
+                      {flag.label}
+                    </Text>
+                    <Text style={{ fontSize: 11, color: palette.muted, marginTop: 1 }}>
+                      {flag.detail}
+                    </Text>
+                  </View>
+                </View>
+              )
+            })}
+          </View>
+        </View>
+      ) : null}
+    </View>
+  )
+}
+
+function AuditCell({
+  label,
+  value,
+  palette,
+}: {
+  label: string
+  value: string
+  palette: (typeof OWODA_COLORS)['light'] | (typeof OWODA_COLORS)['dark']
+}) {
+  return (
+    <View
+      style={{
+        width: '48%',
+        backgroundColor: palette.subtle,
+        borderRadius: 12,
+        paddingHorizontal: 12,
+        paddingVertical: 9,
+      }}
+    >
+      <Text style={{ fontSize: 10, fontWeight: '600', color: palette.muted, textTransform: 'uppercase' }}>
+        {label}
+      </Text>
+      <Text style={[TABULAR_NUMS, { fontSize: 13, fontWeight: '700', color: palette.ink, marginTop: 2 }]}>
+        {value}
+      </Text>
     </View>
   )
 }
