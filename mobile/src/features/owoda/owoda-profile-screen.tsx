@@ -10,6 +10,7 @@ import {
   Pressable,
   ScrollView,
   Share,
+  Switch,
   Text,
   TextInput,
   View,
@@ -22,7 +23,13 @@ import { WalletUiConnectButton } from '@/features/wallet/ui/wallet-ui-connect-bu
 import { ellipsify } from '@/features/wallet/util/ellipsify'
 import { formatError } from '@/features/wallet/util/format-error'
 import { getApiBaseUrl, owodaApi } from './data-access/owoda-api'
-import { setBusinessInfo, setOnboardingCompleted, useBusinessInfo } from './data-access/owoda-store'
+import {
+  setBusinessInfo,
+  setOnboardingCompleted,
+  setSoundboxEnabled,
+  useBusinessInfo,
+  useSoundboxEnabled,
+} from './data-access/owoda-store'
 import {
   useResolveSkrAddressBackend,
   useUpdateWalletProfile,
@@ -31,6 +38,7 @@ import {
 import { CoinGeckoAttribution } from './ui/coingecko-attribution'
 import { ModeTogglePill } from './ui/mode-toggle-pill'
 import { OWODA_COLORS } from './ui/owoda-tokens'
+import { speakSoundboxTest } from './util/soundbox'
 
 export function OwodaProfileScreen() {
   const { account, connect, disconnect, signIn } = useMobileWallet()
@@ -42,6 +50,7 @@ export function OwodaProfileScreen() {
   const address = account?.address?.toString()
 
   const storedBiz = useBusinessInfo()
+  const soundboxEnabled = useSoundboxEnabled()
   const [bizNameDraft, setBizNameDraft] = useState<string | null>(null)
   const [bizCategoryDraft, setBizCategoryDraft] = useState<string | null>(null)
   const [verifyingSgt, setVerifyingSgt] = useState(false)
@@ -412,6 +421,56 @@ export function OwodaProfileScreen() {
             </View>
             <Ionicons name="chevron-forward" size={18} color={palette.muted} />
           </Pressable>
+
+          <View
+            style={{
+              paddingHorizontal: 16,
+              paddingVertical: 14,
+              gap: 10,
+              borderBottomWidth: 1,
+              borderBottomColor: palette.hairline,
+            }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 14, fontWeight: '600', color: palette.ink }}>
+                  Owoda SoundBox (Voice Alerts)
+                </Text>
+                <Text style={{ fontSize: 12, color: palette.muted, marginTop: 1 }}>
+                  Announce confirmed POS Naira payments out loud
+                </Text>
+              </View>
+              <Switch
+                value={soundboxEnabled}
+                onValueChange={(v) => {
+                  void Haptics.selectionAsync()
+                  setSoundboxEnabled(v)
+                }}
+                trackColor={{ true: palette.accent, false: palette.hairline }}
+              />
+            </View>
+            <Pressable
+              onPress={() => {
+                void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+                speakSoundboxTest()
+              }}
+              style={{
+                alignSelf: 'flex-start',
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 6,
+                backgroundColor: palette.accentSoft,
+                paddingHorizontal: 12,
+                paddingVertical: 7,
+                borderRadius: 999,
+              }}
+            >
+              <Ionicons name="volume-high-outline" size={14} color={palette.accent} />
+              <Text style={{ fontSize: 12, fontWeight: '700', color: palette.accent }}>
+                Test Voice Announcement
+              </Text>
+            </Pressable>
+          </View>
 
           <View
             style={{

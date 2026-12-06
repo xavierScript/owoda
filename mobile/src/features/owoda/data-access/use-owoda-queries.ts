@@ -254,3 +254,62 @@ export function useWalletActivity(address?: string, previewDemo = false) {
     refetchInterval: 45_000,
   })
 }
+
+export function useFxShield(days: 30 | 90 | 365 = 90, baseNgn = 500_000) {
+  return useQuery({
+    queryKey: ['owoda', 'fx-shield', days, baseNgn],
+    queryFn: () => owodaApi.getFxShield(days, baseNgn),
+    staleTime: 5 * 60_000,
+  })
+}
+
+export function useSavingsPots(walletAddress?: string, cluster?: 'devnet' | 'mainnet') {
+  return useQuery({
+    queryKey: ['owoda', 'savings', walletAddress, cluster ?? 'all'],
+    queryFn: () => owodaApi.getSavingsPots(walletAddress!, cluster),
+    enabled: Boolean(walletAddress),
+    staleTime: 15_000,
+    refetchInterval: 45_000,
+  })
+}
+
+export function useCreateSavingsPot() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: owodaApi.createSavingsPot,
+    onSuccess: (_res, vars) => {
+      qc.invalidateQueries({ queryKey: ['owoda', 'savings', vars.walletAddress] })
+    },
+  })
+}
+
+export function useRecordSavingsDeposit() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({
+      potId,
+      walletAddress,
+      signature,
+      tokenAmount,
+    }: {
+      potId: string
+      walletAddress: string
+      signature: string
+      tokenAmount: string
+    }) => owodaApi.recordSavingsDeposit(potId, { walletAddress, signature, tokenAmount }),
+    onSuccess: (_res, vars) => {
+      qc.invalidateQueries({ queryKey: ['owoda', 'savings', vars.walletAddress] })
+      qc.invalidateQueries({ queryKey: ['owoda', 'portfolio'] })
+    },
+  })
+}
+
+export function useDeleteSavingsPot(walletAddress?: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (potId: string) => owodaApi.deleteSavingsPot(potId, walletAddress!),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['owoda', 'savings', walletAddress] })
+    },
+  })
+}

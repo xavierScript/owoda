@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import * as Haptics from 'expo-haptics'
 import { router } from 'expo-router'
+import { useToast } from 'heroui-native/toast'
 import { useEffect, useState } from 'react'
 import { Pressable, RefreshControl, ScrollView, Share, Text, View } from 'react-native'
 
@@ -11,7 +12,10 @@ import { WalletUiConnectButton } from '@/features/wallet/ui/wallet-ui-connect-bu
 import { ellipsify } from '@/features/wallet/util/ellipsify'
 import {
   setDemoMainnetPreview,
+  toggleHideBalances,
+  useBusinessInfo,
   useDemoMainnetPreview,
+  useHideBalances,
   useOwodaMode,
 } from './data-access/owoda-store'
 import {
@@ -31,6 +35,7 @@ import { NairaConverterModal } from './ui/naira-converter-modal'
 import { OWODA_COLORS, TABULAR_NUMS } from './ui/owoda-tokens'
 import { SkeletonBox, SkeletonListRows } from './ui/skeleton'
 import { TokenAvatar } from './ui/token-avatar'
+import { shareMerchantStatementCsv } from './util/export-merchant-csv'
 import { formatNgn, formatPct, formatTokenQty, formatUsd } from './util/format-ngn'
 import { registerForPushNotificationsAsync } from './util/register-push-notifications'
 
@@ -40,9 +45,12 @@ export function OwodaHomeScreen() {
   const { isDark } = useTheme()
   const palette = isDark ? OWODA_COLORS.dark : OWODA_COLORS.light
   const terminal = OWODA_COLORS.terminal
+  const { toast } = useToast()
 
   const mode = useOwodaMode()
   const demoPreview = useDemoMainnetPreview()
+  const hideBalances = useHideBalances()
+  const { businessName } = useBusinessInfo()
   const clusterMode = clusterIdToMode(cluster.id)
 
   const address = account?.address?.toString()
@@ -167,9 +175,24 @@ export function OwodaHomeScreen() {
           <View style={{ gap: 14, paddingTop: 4 }}>
             {/* Quiet Identity Row */}
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <Text style={{ fontSize: 12, fontWeight: '600', color: palette.muted }}>
-                {demoPreview ? 'Mainnet Preview Balance' : 'Total Balance (NGN)'}
-              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Text style={{ fontSize: 12, fontWeight: '600', color: palette.muted }}>
+                  {demoPreview ? 'Mainnet Preview Balance' : 'Total Balance (NGN)'}
+                </Text>
+                <Pressable
+                  hitSlop={10}
+                  onPress={() => {
+                    void Haptics.selectionAsync()
+                    toggleHideBalances()
+                  }}
+                >
+                  <Ionicons
+                    name={hideBalances ? 'eye-off-outline' : 'eye-outline'}
+                    size={16}
+                    color={palette.muted}
+                  />
+                </Pressable>
+              </View>
               <Pressable
                 onPress={() => router.push('/settings')}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}
@@ -195,9 +218,10 @@ export function OwodaHomeScreen() {
                   amount={portfolioQuery.data?.totalValueNgn ?? 0}
                   size="hero"
                   color={palette.ink}
+                  masked={hideBalances}
                 />
                 <Text style={[TABULAR_NUMS, { fontSize: 13, color: palette.muted }]}>
-                  {formatUsd(portfolioQuery.data?.totalValueUsd ?? 0)} · $1 ={' '}
+                  {hideBalances ? '••••' : formatUsd(portfolioQuery.data?.totalValueUsd ?? 0)} · $1 ={' '}
                   {formatNgn(portfolioQuery.data?.usdToNgn ?? rates?.usdToNgn ?? 0)}
                 </Text>
               </View>
@@ -225,14 +249,18 @@ export function OwodaHomeScreen() {
                     {
                       fontSize: 11,
                       fontWeight: '700',
-                      color:
-                        (portfolioQuery.data?.pnl.totalPnlNgn ?? 0) >= 0
+                      color: hideBalances
+                        ? palette.muted
+                        : (portfolioQuery.data?.pnl.totalPnlNgn ?? 0) >= 0
                           ? palette.positive
                           : palette.danger,
                     },
                   ]}
                 >
-                  {formatNgn(portfolioQuery.data?.pnl.realizedPnlNgn ?? 0, { signed: true, compact: true })} real
+                  {hideBalances
+                    ? '••••'
+                    : formatNgn(portfolioQuery.data?.pnl.realizedPnlNgn ?? 0, { signed: true, compact: true })}{' '}
+                  real
                 </Text>
                 <Text style={{ fontSize: 11, color: palette.hairline }}>·</Text>
                 <Text
@@ -241,14 +269,18 @@ export function OwodaHomeScreen() {
                     {
                       fontSize: 11,
                       fontWeight: '700',
-                      color:
-                        (portfolioQuery.data?.pnl.unrealizedPnlNgn ?? 0) >= 0
+                      color: hideBalances
+                        ? palette.muted
+                        : (portfolioQuery.data?.pnl.unrealizedPnlNgn ?? 0) >= 0
                           ? palette.positive
                           : palette.danger,
                     },
                   ]}
                 >
-                  {formatNgn(portfolioQuery.data?.pnl.unrealizedPnlNgn ?? 0, { signed: true, compact: true })} unreal
+                  {hideBalances
+                    ? '••••'
+                    : formatNgn(portfolioQuery.data?.pnl.unrealizedPnlNgn ?? 0, { signed: true, compact: true })}{' '}
+                  unreal
                 </Text>
               </View>
 
@@ -292,10 +324,10 @@ export function OwodaHomeScreen() {
                 onPress={() => router.push('/pay/send')}
               />
               <QuickActionButton
-                icon="swap-horizontal-outline"
-                label="₦ Calc"
+                icon="git-branch-outline"
+                label="Split ₦"
                 palette={palette}
-                onPress={() => setConverterOpen(true)}
+                onPress={() => router.push('/pay/request')}
               />
               <QuickActionButton
                 icon="time-outline"
@@ -352,6 +384,7 @@ export function OwodaHomeScreen() {
                         amount={isIn ? item.amountNgn : -item.amountNgn}
                         size="sm"
                         signed
+                        masked={hideBalances}
                         color={isIn ? palette.positive : palette.ink}
                         align="right"
                       />
@@ -412,14 +445,20 @@ export function OwodaHomeScreen() {
                           {h.name}
                         </Text>
                         <Text style={[TABULAR_NUMS, { fontSize: 12, color: palette.muted, marginTop: 1 }]}>
-                          {formatTokenQty(h.balance)} {h.symbol}
+                          {hideBalances ? `•••• ${h.symbol}` : `${formatTokenQty(h.balance)} ${h.symbol}`}
                         </Text>
                       </View>
                     </View>
                     <View style={{ alignItems: 'flex-end' }}>
-                      <NairaAmount amount={h.valueNgn} size="md" color={palette.ink} align="right" />
+                      <NairaAmount
+                        amount={h.valueNgn}
+                        size="md"
+                        color={palette.ink}
+                        masked={hideBalances}
+                        align="right"
+                      />
                       <Text style={[TABULAR_NUMS, { fontSize: 11, color: palette.muted, marginTop: 1 }]}>
-                        {formatUsd(h.valueUsd)}
+                        {hideBalances ? '••••' : formatUsd(h.valueUsd)}
                       </Text>
                     </View>
                   </Pressable>
@@ -474,13 +513,29 @@ export function OwodaHomeScreen() {
             ) : (
               <>
                 <View style={{ gap: 4 }}>
-                  <Text style={{ fontSize: 11, fontWeight: '600', color: terminal.muted, textTransform: 'uppercase', letterSpacing: 0.6 }}>
-                    Today&apos;s Sales
-                  </Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <Text style={{ fontSize: 11, fontWeight: '600', color: terminal.muted, textTransform: 'uppercase', letterSpacing: 0.6 }}>
+                      Today&apos;s Sales
+                    </Text>
+                    <Pressable
+                      hitSlop={10}
+                      onPress={() => {
+                        void Haptics.selectionAsync()
+                        toggleHideBalances()
+                      }}
+                    >
+                      <Ionicons
+                        name={hideBalances ? 'eye-off-outline' : 'eye-outline'}
+                        size={16}
+                        color={terminal.muted}
+                      />
+                    </Pressable>
+                  </View>
                   <NairaAmount
                     amount={merchantQuery.data?.summary.revenueTodayNgn ?? 0}
                     size="xl"
                     color={terminal.ink}
+                    masked={hideBalances}
                   />
                 </View>
 
@@ -496,7 +551,9 @@ export function OwodaHomeScreen() {
                   <View style={{ flex: 1, paddingRight: 12, borderRightWidth: 1, borderRightColor: terminal.hairline }}>
                     <Text style={{ fontSize: 10, color: terminal.muted }}>Receipt-Time Total</Text>
                     <Text style={[TABULAR_NUMS, { fontSize: 15, fontWeight: '700', color: terminal.ink, marginTop: 2 }]}>
-                      {formatNgn(merchantQuery.data?.summary.totalRevenueAtReceiptNgn ?? 0)}
+                      {hideBalances
+                        ? '₦ •••••'
+                        : formatNgn(merchantQuery.data?.summary.totalRevenueAtReceiptNgn ?? 0)}
                     </Text>
                   </View>
                   <View style={{ flex: 1, paddingLeft: 12 }}>
@@ -508,18 +565,26 @@ export function OwodaHomeScreen() {
                           {
                             fontSize: 10,
                             fontWeight: '700',
-                            color:
-                              (merchantQuery.data?.summary.holdingValueDeltaNgn ?? 0) >= 0
+                            color: hideBalances
+                              ? terminal.muted
+                              : (merchantQuery.data?.summary.holdingValueDeltaNgn ?? 0) >= 0
                                 ? terminal.accent
                                 : '#F87171',
                           },
                         ]}
                       >
-                        {formatNgn(merchantQuery.data?.summary.holdingValueDeltaNgn ?? 0, { signed: true, compact: true })}
+                        {hideBalances
+                          ? '••••'
+                          : formatNgn(merchantQuery.data?.summary.holdingValueDeltaNgn ?? 0, {
+                              signed: true,
+                              compact: true,
+                            })}
                       </Text>
                     </View>
                     <Text style={[TABULAR_NUMS, { fontSize: 15, fontWeight: '700', color: terminal.ink, marginTop: 2 }]}>
-                      {formatNgn(merchantQuery.data?.summary.currentValueOfReceivedCryptoNgn ?? 0)}
+                      {hideBalances
+                        ? '₦ •••••'
+                        : formatNgn(merchantQuery.data?.summary.currentValueOfReceivedCryptoNgn ?? 0)}
                     </Text>
                   </View>
                 </View>
@@ -529,7 +594,11 @@ export function OwodaHomeScreen() {
                   <TerminalStat label="Pending" value={String(merchantQuery.data?.summary.pendingCount ?? 0)} color="#F59E0B" />
                   <TerminalStat
                     label="Avg Ticket"
-                    value={formatNgn(merchantQuery.data?.summary.averageOrderNgn ?? 0, { compact: true })}
+                    value={
+                      hideBalances
+                        ? '₦ •••'
+                        : formatNgn(merchantQuery.data?.summary.averageOrderNgn ?? 0, { compact: true })
+                    }
                     color={terminal.ink}
                   />
                 </View>
@@ -557,9 +626,48 @@ export function OwodaHomeScreen() {
 
           {/* Merchant Recent Invoices Ledger */}
           <View style={{ gap: 10 }}>
-            <Text style={{ fontSize: 13, fontWeight: '700', color: palette.ink }}>
-              Recent Invoices
-            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Text style={{ fontSize: 13, fontWeight: '700', color: palette.ink }}>
+                Recent Invoices
+              </Text>
+              {(merchantQuery.data?.recentInvoices.length ?? 0) > 0 ? (
+                <Pressable
+                  onPress={() => {
+                    void Haptics.selectionAsync()
+                    const list = merchantQuery.data?.recentInvoices ?? []
+                    shareMerchantStatementCsv(
+                      list,
+                      profileQuery.data?.profile.businessName || businessName || 'Owoda Merchant',
+                    )
+                      .then(() => {
+                        toast.show({
+                          label: 'Statement ready',
+                          description: `Exported ${list.length} invoice(s) as CSV.`,
+                          variant: 'success',
+                          placement: 'bottom',
+                        })
+                      })
+                      .catch(() => undefined)
+                  }}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 5,
+                    backgroundColor: palette.surface,
+                    borderWidth: 1,
+                    borderColor: palette.hairline,
+                    paddingHorizontal: 10,
+                    paddingVertical: 5,
+                    borderRadius: 999,
+                  }}
+                >
+                  <Ionicons name="download-outline" size={13} color={palette.accent} />
+                  <Text style={{ fontSize: 11, fontWeight: '700', color: palette.accent }}>
+                    Export CSV
+                  </Text>
+                </Pressable>
+              ) : null}
+            </View>
             {(merchantQuery.data?.recentInvoices.length ?? 0) === 0 ? (
               <View
                 style={{
@@ -606,9 +714,14 @@ export function OwodaHomeScreen() {
                       }}
                     >
                       <View style={{ gap: 2 }}>
-                        <NairaAmount amount={inv.amountNgn} size="md" color={palette.ink} />
+                        <NairaAmount
+                          amount={inv.amountNgn}
+                          size="md"
+                          color={palette.ink}
+                          masked={hideBalances}
+                        />
                         <Text style={[TABULAR_NUMS, { fontSize: 12, color: palette.muted }]}>
-                          {inv.tokenAmount} {inv.tokenSymbol} ·{' '}
+                          {hideBalances ? `•••• ${inv.tokenSymbol}` : `${inv.tokenAmount} ${inv.tokenSymbol}`} ·{' '}
                           {new Date(inv.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                         </Text>
                       </View>
@@ -645,9 +758,29 @@ export function OwodaHomeScreen() {
       <View style={{ gap: 10 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <Text style={{ fontSize: 13, fontWeight: '700', color: palette.ink }}>Live Naira Rates</Text>
-          <Pressable onPress={() => router.push('/markets')}>
-            <Text style={{ fontSize: 12, fontWeight: '600', color: palette.accent }}>All markets</Text>
-          </Pressable>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <Pressable
+              onPress={() => {
+                void Haptics.selectionAsync()
+                setConverterOpen(true)
+              }}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 4,
+                backgroundColor: palette.subtle,
+                paddingHorizontal: 9,
+                paddingVertical: 4,
+                borderRadius: 999,
+              }}
+            >
+              <Ionicons name="swap-horizontal-outline" size={12} color={palette.ink} />
+              <Text style={{ fontSize: 11, fontWeight: '600', color: palette.ink }}>₦ Calc</Text>
+            </Pressable>
+            <Pressable onPress={() => router.push('/markets')}>
+              <Text style={{ fontSize: 12, fontWeight: '600', color: palette.accent }}>All markets</Text>
+            </Pressable>
+          </View>
         </View>
 
         {ratesQuery.isLoading ? (

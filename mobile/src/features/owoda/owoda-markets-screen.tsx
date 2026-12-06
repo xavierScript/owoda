@@ -32,6 +32,7 @@ import {
   useTogglePriceAlert,
 } from './data-access/use-owoda-queries'
 import { CoinGeckoAttribution } from './ui/coingecko-attribution'
+import { FxShieldCard } from './ui/fx-shield-card'
 import { NairaAmount } from './ui/naira-amount'
 import { OWODA_COLORS, TABULAR_NUMS } from './ui/owoda-tokens'
 import { SkeletonListRows } from './ui/skeleton'
@@ -182,6 +183,8 @@ function RwaStocksSubView() {
         />
       }
     >
+      <FxShieldCard />
+
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {[
           { id: 'all' as const, label: 'All RWAs' },

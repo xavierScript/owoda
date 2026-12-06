@@ -21,7 +21,12 @@ import { useTheme } from '@/features/shell/data-access/use-theme'
 import { WalletUiConnectButton } from '@/features/wallet/ui/wallet-ui-connect-button'
 import { ellipsify } from '@/features/wallet/util/ellipsify'
 import { owodaApi, type CreateInvoiceResponse } from './data-access/owoda-api'
-import { useBusinessInfo, useOwodaMode } from './data-access/owoda-store'
+import {
+  setSoundboxEnabled,
+  useBusinessInfo,
+  useOwodaMode,
+  useSoundboxEnabled,
+} from './data-access/owoda-store'
 import {
   clusterIdToMode,
   useCoreMarketRates,
@@ -34,6 +39,7 @@ import { NairaAmount } from './ui/naira-amount'
 import { OWODA_COLORS, TABULAR_NUMS } from './ui/owoda-tokens'
 import { formatNgn } from './util/format-ngn'
 import { triggerLocalNotification } from './util/register-push-notifications'
+import { announcePaymentReceived } from './util/soundbox'
 
 const QUICK_NAIRA_AMOUNTS = [2000, 5000, 15000, 50000]
 const KEYPAD_ROWS = [
@@ -301,11 +307,18 @@ function BuyerScannerView() {
             <Text style={{ fontSize: 12, fontWeight: '700', color: palette.ink }}>
               Manual Entry
             </Text>
-            <Pressable onPress={() => router.push('/pay/send')}>
-              <Text style={{ fontSize: 12, fontWeight: '700', color: palette.accent }}>
-                Send in ₦ →
-              </Text>
-            </Pressable>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <Pressable onPress={() => router.push('/pay/request')}>
+                <Text style={{ fontSize: 12, fontWeight: '700', color: palette.ink }}>
+                  Split / Request
+                </Text>
+              </Pressable>
+              <Pressable onPress={() => router.push('/pay/send')}>
+                <Text style={{ fontSize: 12, fontWeight: '700', color: palette.accent }}>
+                  Send in ₦ →
+                </Text>
+              </Pressable>
+            </View>
           </View>
           <View
             style={{
@@ -456,6 +469,7 @@ function MerchantPosView() {
   const { toast } = useToast()
 
   const { businessName } = useBusinessInfo()
+  const soundboxEnabled = useSoundboxEnabled()
   const clusterMode = clusterIdToMode(cluster.id)
 
   const [digits, setDigits] = useState('5000')
@@ -479,16 +493,23 @@ function MerchantPosView() {
     return () => clearInterval(timer)
   }, [created, liveStatus])
 
-  // Notify once when invoice settles on-chain
+  // Notify once when invoice settles on-chain (haptic + local notification + Owoda SoundBox voice)
   useEffect(() => {
     if (liveStatus === 'PAID' && created) {
+      const settledNgn = liveInvoice?.payment?.amountNgnAtReceipt ?? created.invoice.amountNgn
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
       void triggerLocalNotification(
-        `Paid ${formatNgn(created.invoice.amountNgn)}`,
+        `Paid ${formatNgn(settledNgn)}`,
         `${created.invoice.tokenAmount} ${created.invoice.tokenSymbol} verified on Solana.`,
       )
+      announcePaymentReceived({
+        invoiceId: created.invoice.id,
+        amountNgn: settledNgn,
+        tokenSymbol: created.invoice.tokenSymbol,
+        enabled: soundboxEnabled,
+      })
     }
-  }, [created, liveStatus])
+  }, [created, liveInvoice?.payment?.amountNgnAtReceipt, liveStatus, soundboxEnabled])
 
   const availableTokens: ('SOL' | 'USDC' | 'SKR')[] =
     clusterMode === 'mainnet' ? ['USDC', 'SOL', 'SKR'] : ['SOL', 'USDC']
@@ -599,7 +620,39 @@ function MerchantPosView() {
             <Ionicons name="arrow-back" size={20} color={palette.ink} />
             <Text style={{ fontSize: 15, fontWeight: '700', color: palette.ink }}>New Charge</Text>
           </Pressable>
-          <ModeTogglePill />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Pressable
+              onPress={() => {
+                void Haptics.selectionAsync()
+                setSoundboxEnabled(!soundboxEnabled)
+              }}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 5,
+                backgroundColor: soundboxEnabled ? palette.accentSoft : palette.subtle,
+                paddingHorizontal: 10,
+                paddingVertical: 6,
+                borderRadius: 999,
+              }}
+            >
+              <Ionicons
+                name={soundboxEnabled ? 'volume-high-outline' : 'volume-mute-outline'}
+                size={14}
+                color={soundboxEnabled ? palette.accent : palette.muted}
+              />
+              <Text
+                style={{
+                  fontSize: 11,
+                  fontWeight: '700',
+                  color: soundboxEnabled ? palette.accent : palette.muted,
+                }}
+              >
+                {soundboxEnabled ? 'SoundBox' : 'Muted'}
+              </Text>
+            </Pressable>
+            <ModeTogglePill />
+          </View>
         </View>
 
         <View

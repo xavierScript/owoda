@@ -17,6 +17,7 @@ export function NairaAmount({
   color,
   signed = false,
   compact = false,
+  masked = false,
   align = 'left',
 }: {
   amount: number | null | undefined
@@ -24,14 +25,17 @@ export function NairaAmount({
   color: string
   signed?: boolean
   compact?: boolean
+  masked?: boolean
   align?: 'left' | 'center' | 'right'
 }) {
   const num = amount === null || amount === undefined || Number.isNaN(amount) ? 0 : amount
-  const sign = signed ? (num > 0 ? '+' : num < 0 ? '-' : '') : num < 0 ? '-' : ''
+  const sign = masked ? '' : signed ? (num > 0 ? '+' : num < 0 ? '-' : '') : num < 0 ? '-' : ''
   const abs = Math.abs(num)
 
   let formattedDigits = '0'
-  if (compact) {
+  if (masked) {
+    formattedDigits = '•••••'
+  } else if (compact) {
     if (abs >= 1_000_000_000_000) formattedDigits = `${(abs / 1_000_000_000_000).toFixed(2)}T`
     else if (abs >= 1_000_000_000) formattedDigits = `${(abs / 1_000_000_000).toFixed(2)}B`
     else if (abs >= 1_000_000) formattedDigits = `${(abs / 1_000_000).toFixed(2)}M`

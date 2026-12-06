@@ -20,6 +20,11 @@ import { ellipsify } from '@/features/wallet/util/ellipsify'
 import { formatError } from '@/features/wallet/util/format-error'
 import { owodaApi } from './data-access/owoda-api'
 import {
+  updateBeneficiaryNickname,
+  upsertBeneficiary,
+  useBeneficiaries,
+} from './data-access/owoda-store'
+import {
   clusterIdToMode,
   useCoreMarketRates,
   useRecordDirectTransfer,
@@ -43,8 +48,11 @@ export function OwodaSendScreen() {
   const clusterMode = clusterIdToMode(cluster.id)
   const ratesQuery = useCoreMarketRates()
   const recordTransfer = useRecordDirectTransfer()
+  const beneficiaries = useBeneficiaries()
 
   const [recipientInput, setRecipientInput] = useState('')
+  const [nicknameDraft, setNicknameDraft] = useState('')
+  const [nicknameSaved, setNicknameSaved] = useState(false)
   const [resolvedRecipient, setResolvedRecipient] = useState<{
     address: string
     skrDomain: string | null
@@ -183,6 +191,15 @@ export function OwodaSendScreen() {
         `${formattedQty} ${tokenRate.symbol} confirmed on Solana (${clusterMode}).`,
       )
 
+      upsertBeneficiary({
+        address: target.address,
+        skrDomain: target.skrDomain,
+        tokenSymbol: tokenRate.symbol,
+        amountNgn: parsedNgn,
+      })
+      setNicknameDraft('')
+      setNicknameSaved(false)
+
       setReceipt({
         signature,
         recipientAddress: target.address,
@@ -262,6 +279,64 @@ export function OwodaSendScreen() {
             <Row label="Signature" value={ellipsify(receipt.signature, 8)} palette={palette} />
           </View>
 
+          {/* Save Beneficiary Nickname */}
+          <View
+            style={{
+              backgroundColor: palette.subtle,
+              borderRadius: 14,
+              padding: 12,
+              gap: 8,
+            }}
+          >
+            <Text style={{ fontSize: 11, fontWeight: '700', color: palette.muted }}>
+              {nicknameSaved ? 'Beneficiary nickname saved' : 'Save a nickname for 1-tap Send Again'}
+            </Text>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <TextInput
+                value={nicknameDraft}
+                onChangeText={(t) => {
+                  setNicknameDraft(t)
+                  setNicknameSaved(false)
+                }}
+                placeholder="e.g. Tunde (Landlord), Mum, Seyi"
+                placeholderTextColor={palette.muted}
+                style={{
+                  flex: 1,
+                  backgroundColor: palette.surface,
+                  borderRadius: 10,
+                  paddingHorizontal: 11,
+                  paddingVertical: 8,
+                  fontSize: 13,
+                  color: palette.ink,
+                }}
+              />
+              <Pressable
+                disabled={!nicknameDraft.trim()}
+                onPress={() => {
+                  updateBeneficiaryNickname(receipt.recipientAddress, nicknameDraft)
+                  setNicknameSaved(true)
+                  void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+                  toast.show({
+                    label: 'Contact saved',
+                    description: `"${nicknameDraft.trim()}" added to your Recent Beneficiaries.`,
+                    variant: 'success',
+                    placement: 'bottom',
+                  })
+                }}
+                style={{
+                  backgroundColor: nicknameDraft.trim() ? palette.ink : palette.hairline,
+                  borderRadius: 10,
+                  paddingHorizontal: 14,
+                  justifyContent: 'center',
+                }}
+              >
+                <Text style={{ fontSize: 12, fontWeight: '700', color: palette.surface }}>
+                  {nicknameSaved ? 'Saved' : 'Save'}
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+
           <Pressable
             onPress={() =>
               void Share.share({
@@ -331,6 +406,79 @@ export function OwodaSendScreen() {
         </View>
       ) : (
         <>
+          {/* Recent Beneficiaries Strip */}
+          {beneficiaries.length > 0 ? (
+            <View style={{ gap: 8 }}>
+              <Text style={{ fontSize: 12, fontWeight: '700', color: palette.muted, textTransform: 'uppercase' }}>
+                Recent Beneficiaries
+              </Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
+                {beneficiaries.slice(0, 10).map((b) => {
+                  const initials = b.nickname
+                    .split(/\s+/)
+                    .map((w) => w[0])
+                    .join('')
+                    .slice(0, 2)
+                    .toUpperCase()
+                  return (
+                    <Pressable
+                      key={b.address}
+                      onPress={() => {
+                        void Haptics.selectionAsync()
+                        // Always prefill .skr domain when available so it live-resolves before signing
+                        setRecipientInput(b.skrDomain ?? b.address)
+                        setResolvedRecipient(b.skrDomain ? null : { address: b.address, skrDomain: null })
+                        if (
+                          (b.lastTokenSymbol === 'SOL' ||
+                            b.lastTokenSymbol === 'USDC' ||
+                            b.lastTokenSymbol === 'SKR') &&
+                          availableTokens.includes(b.lastTokenSymbol)
+                        ) {
+                          setSelectedSymbol(b.lastTokenSymbol)
+                        }
+                      }}
+                      style={{
+                        width: 82,
+                        alignItems: 'center',
+                        backgroundColor: palette.surface,
+                        borderRadius: 16,
+                        paddingVertical: 10,
+                        paddingHorizontal: 8,
+                        gap: 6,
+                        borderWidth: 1,
+                        borderColor: palette.hairline,
+                      }}
+                    >
+                      <View
+                        style={{
+                          width: 36,
+                          height: 36,
+                          borderRadius: 18,
+                          backgroundColor: palette.accentSoft,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        <Text style={{ fontSize: 13, fontWeight: '800', color: palette.accent }}>
+                          {initials || 'OW'}
+                        </Text>
+                      </View>
+                      <Text
+                        style={{ fontSize: 11, fontWeight: '700', color: palette.ink, textAlign: 'center' }}
+                        numberOfLines={1}
+                      >
+                        {b.nickname}
+                      </Text>
+                      <Text style={{ fontSize: 10, color: palette.muted }} numberOfLines={1}>
+                        {b.lastTokenSymbol}
+                      </Text>
+                    </Pressable>
+                  )
+                })}
+              </ScrollView>
+            </View>
+          ) : null}
+
           {/* Recipient Card */}
           <View
             style={{

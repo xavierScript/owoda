@@ -450,6 +450,79 @@ export interface WalletActivityResponse {
   attribution: CoinGeckoAttribution
 }
 
+export interface FxShieldAssetSeries {
+  coingeckoId: string
+  symbol: string
+  name: string
+  tagline: string
+  startPriceNgn: number
+  endPriceNgn: number
+  changePct: number
+  endValueNgn: number
+  deltaNgn: number
+  sparklineNgn: number[]
+}
+
+export interface FxShieldResponse {
+  days: 30 | 90 | 365
+  baseNgn: number
+  assets: FxShieldAssetSeries[]
+  disclaimer: string
+  observedAt: string
+  attribution: CoinGeckoAttribution
+}
+
+export interface SavingsDepositRecord {
+  id: string
+  signature: string
+  tokenAmount: string
+  amountNgnAtDeposit: number
+  verifiedAt: string
+}
+
+export interface SavingsPotRecord {
+  id: string
+  walletAddress: string
+  name: string
+  targetNgn: number
+  tokenMint: string
+  tokenSymbol: string
+  destinationAddress: string
+  cluster: 'devnet' | 'mainnet'
+  targetDate: string | null
+  reminderDay: number | null
+  decimals: number
+  isNative: boolean
+  logoUrl: string | null
+  livePriceNgn: number
+  totalTokenAmount: number
+  totalDepositedNgn: number
+  currentValueNgn: number
+  fxGainLossNgn: number
+  fxGainLossPct: number
+  progressPct: number
+  remainingNgn: number
+  depositCount: number
+  deposits: SavingsDepositRecord[]
+  createdAt: string
+  updatedAt: string
+}
+
+export interface SavingsListResponse {
+  walletAddress: string
+  cluster: 'devnet' | 'mainnet' | 'all'
+  summary: {
+    potCount: number
+    totalDepositedNgn: number
+    totalCurrentValueNgn: number
+    totalFxGainLossNgn: number
+    totalFxGainLossPct: number
+  }
+  pots: SavingsPotRecord[]
+  observedAt: string
+  attribution: CoinGeckoAttribution
+}
+
 async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
   const url = `${getApiBaseUrl()}${path}`
   const res = await fetch(url, {
@@ -638,5 +711,49 @@ export const owodaApi = {
   getWalletActivity: (address: string, previewDemo = false) =>
     apiRequest<WalletActivityResponse>(
       `/api/wallet/${encodeURIComponent(address)}/activity?previewDemo=${previewDemo ? 'true' : 'false'}`,
+    ),
+
+  getFxShield: (days: 30 | 90 | 365 = 90, baseNgn = 500_000) =>
+    apiRequest<FxShieldResponse>(`/api/market/fx-shield?days=${days}&baseNgn=${baseNgn}`),
+
+  getSavingsPots: (walletAddress: string, cluster?: 'devnet' | 'mainnet') => {
+    const qs = cluster ? `?cluster=${cluster}` : ''
+    return apiRequest<SavingsListResponse>(
+      `/api/savings/${encodeURIComponent(walletAddress)}${qs}`,
+    )
+  },
+
+  createSavingsPot: (body: {
+    walletAddress: string
+    name: string
+    targetNgn: number
+    tokenSymbol: string
+    destinationAddress?: string
+    cluster: 'devnet' | 'mainnet'
+    targetDate?: string | null
+    reminderDay?: number | null
+  }) =>
+    apiRequest<{ pot: SavingsPotRecord; attribution: CoinGeckoAttribution }>('/api/savings', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+
+  recordSavingsDeposit: (
+    potId: string,
+    body: { walletAddress: string; signature: string; tokenAmount: string },
+  ) =>
+    apiRequest<{
+      deposit: SavingsDepositRecord
+      pot: SavingsPotRecord
+      attribution: CoinGeckoAttribution
+    }>(`/api/savings/${encodeURIComponent(potId)}/deposit`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+
+  deleteSavingsPot: (potId: string, walletAddress: string) =>
+    apiRequest<{ deleted: boolean; potId: string }>(
+      `/api/savings/${encodeURIComponent(potId)}?walletAddress=${encodeURIComponent(walletAddress)}`,
+      { method: 'DELETE' },
     ),
 }
