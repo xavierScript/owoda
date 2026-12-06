@@ -19,6 +19,7 @@ export const $owodaMode = atom<OwodaMode>((readString('mode', 'BUYER') as OwodaM
 export const $demoMainnetPreview = atom<boolean>(readBool('demoMainnetPreview', false))
 export const $businessName = atom<string>(readString('businessName', 'Owoda Store'))
 export const $businessCategory = atom<string>(readString('businessCategory', 'Retail & Dining'))
+export const $hasCompletedOnboarding = atom<boolean>(readBool('hasCompletedOnboarding', false))
 
 export function setOwodaMode(mode: OwodaMode) {
   $owodaMode.set(mode)
@@ -37,6 +38,11 @@ export function setBusinessInfo(name: string, category: string) {
   storage.set('businessCategory', category)
 }
 
+export function setOnboardingCompleted(completed: boolean) {
+  $hasCompletedOnboarding.set(completed)
+  storage.set('hasCompletedOnboarding', completed)
+}
+
 export function useOwodaMode() {
   return useStore($owodaMode)
 }
@@ -49,4 +55,8 @@ export function useBusinessInfo() {
   const businessName = useStore($businessName)
   const businessCategory = useStore($businessCategory)
   return { businessName, businessCategory }
+}
+
+export function useHasCompletedOnboarding() {
+  return useStore($hasCompletedOnboarding)
 }

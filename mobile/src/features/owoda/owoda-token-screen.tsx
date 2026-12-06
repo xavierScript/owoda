@@ -11,6 +11,8 @@ import {
   useCreatePriceAlert,
   useTokenIntelligence,
   useTokenOhlcv,
+  useTokenRecentTrades,
+  useTokenTopHolders,
 } from './data-access/use-owoda-queries'
 import { CoinGeckoAttribution } from './ui/coingecko-attribution'
 import { NairaAmount } from './ui/naira-amount'
@@ -29,9 +31,12 @@ export function OwodaTokenScreen() {
   const { toast } = useToast()
 
   const [range, setRange] = useState<'1h' | '24h' | '7d'>('24h')
+  const [showHolders, setShowHolders] = useState(false)
 
   const intelQuery = useTokenIntelligence(mint)
   const ohlcvQuery = useTokenOhlcv(mint, range)
+  const holdersQuery = useTokenTopHolders(mint)
+  const tradesQuery = useTokenRecentTrades(mint)
   const createAlert = useCreatePriceAlert()
 
   const intel = intelQuery.data
@@ -295,6 +300,192 @@ export function OwodaTokenScreen() {
           <Text style={{ fontSize: 13, fontWeight: '700', color: palette.ink }}>Liquidity Guard</Text>
         </Pressable>
       </View>
+
+      {/* Live Buy vs Sell Trade Tape (in NGN) */}
+      {(tradesQuery.data?.trades.length ?? 0) > 0 ? (
+        <View style={{ gap: 10 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Text style={{ fontSize: 13, fontWeight: '700', color: palette.ink }}>
+              Recent DEX Trade Tape
+            </Text>
+            <Text style={[TABULAR_NUMS, { fontSize: 11, fontWeight: '600', color: palette.muted }]}>
+              {tradesQuery.data!.buyCount} buys · {tradesQuery.data!.sellCount} sells
+            </Text>
+          </View>
+
+          <View
+            style={{
+              backgroundColor: palette.surface,
+              borderRadius: 18,
+              overflow: 'hidden',
+              borderWidth: 1,
+              borderColor: palette.hairline,
+            }}
+          >
+            {/* Buy vs Sell Pressure Bar */}
+            <View style={{ padding: 14, gap: 6, borderBottomWidth: 1, borderBottomColor: palette.hairline }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                <Text style={[TABULAR_NUMS, { fontSize: 11, fontWeight: '700', color: palette.positive }]}>
+                  Buys {Math.round(tradesQuery.data!.buySharePct)}% (
+                  {formatNgn(tradesQuery.data!.buyVolumeNgn, { compact: true })})
+                </Text>
+                <Text style={[TABULAR_NUMS, { fontSize: 11, fontWeight: '700', color: palette.danger }]}>
+                  Sells {Math.round(100 - tradesQuery.data!.buySharePct)}% (
+                  {formatNgn(tradesQuery.data!.sellVolumeNgn, { compact: true })})
+                </Text>
+              </View>
+              <View
+                style={{
+                  height: 6,
+                  borderRadius: 3,
+                  backgroundColor: palette.dangerSoft,
+                  overflow: 'hidden',
+                  flexDirection: 'row',
+                }}
+              >
+                <View
+                  style={{
+                    width: `${Math.min(100, Math.max(4, tradesQuery.data!.buySharePct))}%`,
+                    backgroundColor: palette.positive,
+                  }}
+                />
+              </View>
+            </View>
+
+            {tradesQuery.data!.trades.slice(0, 6).map((tr, idx, arr) => {
+              const isBuy = tr.kind === 'buy'
+              return (
+                <View
+                  key={tr.id}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    paddingHorizontal: 14,
+                    paddingVertical: 11,
+                    borderBottomWidth: idx === arr.length - 1 ? 0 : 1,
+                    borderBottomColor: palette.hairline,
+                  }}
+                >
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <View
+                      style={{
+                        backgroundColor: isBuy ? palette.accentSoft : palette.dangerSoft,
+                        paddingHorizontal: 7,
+                        paddingVertical: 2,
+                        borderRadius: 6,
+                      }}
+                    >
+                      <Text
+                        style={{
+                          fontSize: 10,
+                          fontWeight: '700',
+                          color: isBuy ? palette.positive : palette.danger,
+                          textTransform: 'uppercase',
+                        }}
+                      >
+                        {tr.kind}
+                      </Text>
+                    </View>
+                    <Text style={{ fontFamily: 'monospace', fontSize: 11, color: palette.muted }}>
+                      {tr.wallet ? `${tr.wallet.slice(0, 4)}...${tr.wallet.slice(-4)}` : 'DEX'}
+                    </Text>
+                  </View>
+                  <View style={{ alignItems: 'flex-end' }}>
+                    <Text style={[TABULAR_NUMS, { fontSize: 12, fontWeight: '700', color: palette.ink }]}>
+                      {formatNgn(tr.volumeNgn)}
+                    </Text>
+                    <Text style={{ fontSize: 10, color: palette.muted }}>
+                      {new Date(tr.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    </Text>
+                  </View>
+                </View>
+              )
+            })}
+          </View>
+        </View>
+      ) : null}
+
+      {/* Top 10 Whale Holders Breakdown (Collapsible) */}
+      {(holdersQuery.data?.holders.length ?? 0) > 0 ? (
+        <View
+          style={{
+            backgroundColor: palette.surface,
+            borderRadius: 18,
+            overflow: 'hidden',
+            borderWidth: 1,
+            borderColor: palette.hairline,
+          }}
+        >
+          <Pressable
+            onPress={() => setShowHolders((v) => !v)}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              paddingHorizontal: 16,
+              paddingVertical: 14,
+            }}
+          >
+            <View>
+              <Text style={{ fontSize: 13, fontWeight: '700', color: palette.ink }}>
+                Top 10 Token Holders
+              </Text>
+              <Text style={{ fontSize: 11, color: palette.muted }}>
+                Inspect largest wallets &amp; supply concentration in ₦
+              </Text>
+            </View>
+            <Ionicons
+              name={showHolders ? 'chevron-up' : 'chevron-down'}
+              size={18}
+              color={palette.muted}
+            />
+          </Pressable>
+
+          {showHolders ? (
+            <View style={{ borderTopWidth: 1, borderTopColor: palette.hairline }}>
+              {holdersQuery.data!.holders.map((h, idx, arr) => (
+                <View
+                  key={`${h.address}-${h.rank}`}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    paddingHorizontal: 16,
+                    paddingVertical: 11,
+                    borderBottomWidth: idx === arr.length - 1 ? 0 : 1,
+                    borderBottomColor: palette.hairline,
+                  }}
+                >
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, paddingRight: 8 }}>
+                    <Text style={[TABULAR_NUMS, { fontSize: 11, fontWeight: '700', color: palette.muted, width: 20 }]}>
+                      #{h.rank}
+                    </Text>
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ fontSize: 12, fontWeight: '600', color: palette.ink }} numberOfLines={1}>
+                        {h.label || `${h.address.slice(0, 6)}...${h.address.slice(-4)}`}
+                      </Text>
+                      {h.label ? (
+                        <Text style={{ fontFamily: 'monospace', fontSize: 10, color: palette.muted }}>
+                          {h.address.slice(0, 6)}...{h.address.slice(-4)}
+                        </Text>
+                      ) : null}
+                    </View>
+                  </View>
+                  <View style={{ alignItems: 'flex-end' }}>
+                    <Text style={[TABULAR_NUMS, { fontSize: 12, fontWeight: '700', color: palette.ink }]}>
+                      {h.percentage.toFixed(2)}%
+                    </Text>
+                    <Text style={[TABULAR_NUMS, { fontSize: 10, color: palette.muted }]}>
+                      {formatNgn(h.valueNgn, { compact: true })}
+                    </Text>
+                  </View>
+                </View>
+              ))}
+            </View>
+          ) : null}
+        </View>
+      ) : null}
 
       {/* Top Solana DEX Pools Table */}
       {intel.topPools.length > 0 ? (

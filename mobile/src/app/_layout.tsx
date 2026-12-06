@@ -3,15 +3,26 @@ import '../global.css'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { Tabs } from 'expo-router/js-tabs'
 import { AppProviders } from '@/features/core/data-access/app-providers'
-import { useOwodaMode } from '@/features/owoda/data-access/owoda-store'
+import { useHasCompletedOnboarding, useOwodaMode } from '@/features/owoda/data-access/owoda-store'
+import { OwodaOnboardingScreen } from '@/features/owoda/owoda-onboarding-screen'
 import { useTheme } from '@/features/shell/data-access/use-theme'
 
 export default function Layout() {
   return (
     <AppProviders>
-      <AppTabs />
+      <RootGate />
     </AppProviders>
   )
+}
+
+function RootGate() {
+  const hasCompletedOnboarding = useHasCompletedOnboarding()
+
+  if (!hasCompletedOnboarding) {
+    return <OwodaOnboardingScreen />
+  }
+
+  return <AppTabs />
 }
 
 function AppTabs() {

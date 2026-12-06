@@ -1,5 +1,5 @@
-import { WalletFeatureActivity } from '@/features/wallet/wallet-feature-activity'
+import { OwodaActivityScreen } from '@/features/owoda/owoda-activity-screen'
 
-export default function WalletActivity() {
-  return <WalletFeatureActivity />
+export default function ActivityRoute() {
+  return <OwodaActivityScreen />
 }

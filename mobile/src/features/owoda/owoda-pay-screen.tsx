@@ -297,9 +297,16 @@ function BuyerScannerView() {
         <View style={{ alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: palette.hairline }} />
 
         <View style={{ gap: 8 }}>
-          <Text style={{ fontSize: 12, fontWeight: '700', color: palette.ink }}>
-            Manual Entry
-          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Text style={{ fontSize: 12, fontWeight: '700', color: palette.ink }}>
+              Manual Entry
+            </Text>
+            <Pressable onPress={() => router.push('/pay/send')}>
+              <Text style={{ fontSize: 12, fontWeight: '700', color: palette.accent }}>
+                Send in ₦ →
+              </Text>
+            </Pressable>
+          </View>
           <View
             style={{
               flexDirection: 'row',

@@ -197,3 +197,60 @@ export function useResolveSkrAddressBackend(address?: string) {
     retry: false,
   })
 }
+
+export function useRwaMarkets(type: 'all' | 'stock' | 'commodity' | 'etf' = 'all') {
+  return useQuery({
+    queryKey: ['owoda', 'rwas', type],
+    queryFn: () => owodaApi.getRwaMarkets(type),
+    staleTime: 60_000,
+  })
+}
+
+export function useRwaDetail(id?: string) {
+  return useQuery({
+    queryKey: ['owoda', 'rwa-detail', id],
+    queryFn: () => owodaApi.getRwaDetail(id!),
+    enabled: Boolean(id),
+    staleTime: 60_000,
+  })
+}
+
+export function useTokenTopHolders(mint?: string) {
+  return useQuery({
+    queryKey: ['owoda', 'token-holders', mint],
+    queryFn: () => owodaApi.getTokenTopHolders(mint!),
+    enabled: Boolean(mint),
+    staleTime: 60_000,
+  })
+}
+
+export function useTokenRecentTrades(mint?: string) {
+  return useQuery({
+    queryKey: ['owoda', 'token-trades', mint],
+    queryFn: () => owodaApi.getTokenRecentTrades(mint!),
+    enabled: Boolean(mint),
+    staleTime: 20_000,
+    refetchInterval: 30_000,
+  })
+}
+
+export function useRecordDirectTransfer() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: owodaApi.recordDirectTransfer,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['owoda', 'activity'] })
+      qc.invalidateQueries({ queryKey: ['owoda', 'portfolio'] })
+    },
+  })
+}
+
+export function useWalletActivity(address?: string, previewDemo = false) {
+  return useQuery({
+    queryKey: ['owoda', 'activity', address, previewDemo],
+    queryFn: () => owodaApi.getWalletActivity(address!, previewDemo),
+    enabled: Boolean(address),
+    staleTime: 15_000,
+    refetchInterval: 45_000,
+  })
+}

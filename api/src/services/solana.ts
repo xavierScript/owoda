@@ -207,6 +207,101 @@ export async function verifyInvoicePaymentOnChain(
   }
 }
 
+export async function verifyDirectTransferOnChain(input: {
+  txSignature: string
+  cluster: SolanaClusterMode
+  expectedRecipient: string
+  expectedTokenMint: string
+  expectedRawAmount: bigint
+  isNativeSol: boolean
+}): Promise<VerifyInvoicePaymentResult> {
+  const rpc = getRpcForCluster(input.cluster)
+
+  let tx: unknown = null
+  for (let attempt = 0; attempt < 6; attempt++) {
+    tx = await rpc
+      .getTransaction(asSignature(input.txSignature), {
+        encoding: 'jsonParsed',
+        commitment: 'confirmed',
+        maxSupportedTransactionVersion: 0,
+      })
+      .send()
+    if (tx) break
+    await new Promise((r) => setTimeout(r, 1500))
+  }
+
+  if (!tx || typeof tx !== 'object') {
+    return { verified: false, reason: 'Transaction not found on chain yet.' }
+  }
+
+  const parsedTx = tx as {
+    meta?: {
+      err: unknown
+      preBalances?: readonly bigint[]
+      postBalances?: readonly bigint[]
+      preTokenBalances?: ReadonlyArray<{
+        mint?: string
+        owner?: string
+        uiTokenAmount?: { amount?: string }
+      }>
+      postTokenBalances?: ReadonlyArray<{
+        mint?: string
+        owner?: string
+        uiTokenAmount?: { amount?: string }
+      }>
+    }
+    transaction?: {
+      message?: {
+        accountKeys?: ReadonlyArray<{ pubkey?: string } | string>
+      }
+    }
+  }
+
+  if (parsedTx.meta?.err !== null && parsedTx.meta?.err !== undefined) {
+    return { verified: false, reason: 'Transaction failed on chain.' }
+  }
+
+  const accountKeys = (parsedTx.transaction?.message?.accountKeys ?? []).map((k) =>
+    typeof k === 'string' ? k : (k.pubkey ?? ''),
+  )
+  const payerAddress = accountKeys[0]
+  const minAccepted = (input.expectedRawAmount * 98n) / 100n
+
+  if (input.isNativeSol) {
+    const recipientIndex = accountKeys.indexOf(input.expectedRecipient)
+    if (recipientIndex === -1) {
+      return { verified: false, reason: 'Recipient address not found in transaction.' }
+    }
+    const pre = BigInt(parsedTx.meta?.preBalances?.[recipientIndex] ?? 0n)
+    const post = BigInt(parsedTx.meta?.postBalances?.[recipientIndex] ?? 0n)
+    const delta = post - pre
+    // Self-transfer fallback: if sender === recipient, delta is negative due to fee
+    if (payerAddress !== input.expectedRecipient && delta < minAccepted) {
+      return { verified: false, reason: 'Transferred SOL amount is below expected.' }
+    }
+    return { verified: true, payerAddress, receivedRawAmount: delta.toString() }
+  }
+
+  const sumOwnerMint = (
+    list: ReadonlyArray<{ mint?: string; owner?: string; uiTokenAmount?: { amount?: string } }> | undefined,
+  ): bigint => {
+    let total = 0n
+    for (const entry of list ?? []) {
+      if (entry.mint === input.expectedTokenMint && entry.owner === input.expectedRecipient) {
+        total += BigInt(entry.uiTokenAmount?.amount ?? '0')
+      }
+    }
+    return total
+  }
+
+  const delta = sumOwnerMint(parsedTx.meta?.postTokenBalances) - sumOwnerMint(parsedTx.meta?.preTokenBalances)
+  if (payerAddress !== input.expectedRecipient && delta < minAccepted) {
+    return { verified: false, reason: 'Transferred token amount is below expected.' }
+  }
+
+  return { verified: true, payerAddress, receivedRawAmount: delta.toString() }
+}
+
 export function buildSolanaPayUrl(params: {
   recipient: string
   amount: string

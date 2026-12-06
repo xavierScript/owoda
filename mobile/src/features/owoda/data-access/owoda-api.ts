@@ -319,6 +319,137 @@ export interface SiwsNoncePayload {
   version: '1'
 }
 
+export interface RwaMarketItem {
+  id: string
+  symbol: string
+  name: string
+  assetType: 'stock' | 'commodity' | 'etf'
+  logoUrl: string | null
+  priceUsd: number
+  priceNgn: number
+  marketCapNgn: number | null
+  volume24hNgn: number | null
+  change24hPct: number | null
+  change7dPct: number | null
+  sparklineNgn: number[]
+  lastUpdated: string | null
+}
+
+export interface RwaMarketsResponse {
+  usdToNgn: number
+  assetType: 'all' | 'stock' | 'commodity' | 'etf'
+  items: RwaMarketItem[]
+  observedAt: string
+  attribution: CoinGeckoAttribution
+}
+
+export interface RwaDetailResponse {
+  id: string
+  symbol: string
+  name: string
+  assetType: string
+  logoUrl: string | null
+  description: string | null
+  usdToNgn: number
+  priceUsd: number
+  priceNgn: number
+  marketCapNgn: number | null
+  volume24hNgn: number | null
+  change24hPct: number | null
+  tokens: {
+    id: string
+    symbol: string
+    name: string
+    issuer: string | null
+    platforms: Record<string, string>
+  }[]
+  tickers: {
+    pair: string
+    venue: string
+    priceUsd: number
+    priceNgn: number
+    volume24hNgn: number
+    trustScore: string | null
+  }[]
+  observedAt: string
+  attribution: CoinGeckoAttribution
+}
+
+export interface TokenTopHoldersResponse {
+  mint: string
+  usdToNgn: number
+  holders: {
+    rank: number
+    address: string
+    label: string | null
+    amount: number
+    percentage: number
+    valueUsd: number
+    valueNgn: number
+  }[]
+  observedAt: string
+  attribution: CoinGeckoAttribution
+}
+
+export interface TokenRecentTradesResponse {
+  mint: string
+  poolAddress: string | null
+  buyCount: number
+  sellCount: number
+  buyVolumeNgn: number
+  sellVolumeNgn: number
+  buySharePct: number
+  trades: {
+    id: string
+    kind: 'buy' | 'sell'
+    volumeUsd: number
+    volumeNgn: number
+    timestamp: string
+    txHash: string
+    wallet: string
+    isAnomalous: boolean
+  }[]
+  observedAt: string
+  attribution: CoinGeckoAttribution
+}
+
+export interface DirectTransferRecord {
+  id: string
+  signature: string
+  senderAddress: string
+  recipientAddress: string
+  recipientSkr: string | null
+  tokenMint: string
+  tokenSymbol: string
+  tokenAmount: string
+  amountNgn: number
+  cluster: string
+  memo: string | null
+  verifiedAt: string
+}
+
+export interface WalletActivityEntry {
+  id: string
+  kind: 'INVOICE_SENT' | 'INVOICE_RECEIVED' | 'TRANSFER_SENT' | 'TRANSFER_RECEIVED' | 'ONCHAIN_TRANSFER'
+  title: string
+  subtitle: string
+  tokenAmount: string
+  tokenSymbol: string
+  amountNgn: number
+  direction: 'in' | 'out'
+  signature: string
+  cluster: string
+  timestamp: string
+}
+
+export interface WalletActivityResponse {
+  walletAddress: string
+  isDemoPreview: boolean
+  entries: WalletActivityEntry[]
+  observedAt: string
+  attribution: CoinGeckoAttribution
+}
+
 async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
   const url = `${getApiBaseUrl()}${path}`
   const res = await fetch(url, {
@@ -474,4 +605,38 @@ export const owodaApi = {
       method: 'POST',
       body: JSON.stringify({ address }),
     }),
+
+  getRwaMarkets: (type: 'all' | 'stock' | 'commodity' | 'etf' = 'all') =>
+    apiRequest<RwaMarketsResponse>(`/api/market/rwas?type=${type}`),
+
+  getRwaDetail: (id: string) =>
+    apiRequest<RwaDetailResponse>(`/api/market/rwas/${encodeURIComponent(id)}`),
+
+  getTokenTopHolders: (mint: string) =>
+    apiRequest<TokenTopHoldersResponse>(`/api/market/token/${encodeURIComponent(mint)}/holders`),
+
+  getTokenRecentTrades: (mint: string) =>
+    apiRequest<TokenRecentTradesResponse>(`/api/market/token/${encodeURIComponent(mint)}/trades`),
+
+  recordDirectTransfer: (body: {
+    signature: string
+    senderAddress: string
+    recipientAddress: string
+    recipientSkr?: string | null
+    tokenMint: string
+    tokenSymbol: string
+    tokenAmount: string
+    tokenAmountRaw: string
+    cluster: 'devnet' | 'mainnet'
+    memo?: string | null
+  }) =>
+    apiRequest<{ verified: boolean; transfer: DirectTransferRecord }>('/api/transfers/record', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+
+  getWalletActivity: (address: string, previewDemo = false) =>
+    apiRequest<WalletActivityResponse>(
+      `/api/wallet/${encodeURIComponent(address)}/activity?previewDemo=${previewDemo ? 'true' : 'false'}`,
+    ),
 }

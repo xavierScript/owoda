@@ -3,8 +3,12 @@ import { z } from 'zod'
 import {
   getCoreMarketRates,
   getDiscoverSolanaMarket,
+  getRwaDetailNgn,
+  getRwaMarketsNgn,
   getTokenIntelligenceAndSafety,
   getTokenOhlcvNgn,
+  getTokenRecentTradesNgn,
+  getTokenTopHoldersNgn,
 } from '../services/coingecko.js'
 
 export async function marketRoutes(app: FastifyInstance): Promise<void> {
@@ -24,6 +28,35 @@ export async function marketRoutes(app: FastifyInstance): Promise<void> {
       query: query.q,
       filter: query.filter,
     })
+  })
+
+  app.get('/api/market/rwas', async (request, reply) => {
+    const query = z
+      .object({
+        type: z.enum(['all', 'stock', 'commodity', 'etf']).optional(),
+      })
+      .parse(request.query)
+
+    try {
+      return await getRwaMarketsNgn(query.type ?? 'all')
+    } catch (error) {
+      return reply.status(502).send({
+        error: 'Unable to fetch tokenized RWA markets from CoinGecko',
+        detail: error instanceof Error ? error.message : String(error),
+      })
+    }
+  })
+
+  app.get('/api/market/rwas/:id', async (request, reply) => {
+    const params = z.object({ id: z.string().min(1).max(80) }).parse(request.params)
+    try {
+      return await getRwaDetailNgn(params.id)
+    } catch (error) {
+      return reply.status(502).send({
+        error: 'Unable to fetch RWA details from CoinGecko',
+        detail: error instanceof Error ? error.message : String(error),
+      })
+    }
   })
 
   app.get('/api/market/token/:mint', async (request, reply) => {
@@ -51,6 +84,30 @@ export async function marketRoutes(app: FastifyInstance): Promise<void> {
     } catch (error) {
       return reply.status(502).send({
         error: 'Unable to fetch OHLCV data from CoinGecko',
+        detail: error instanceof Error ? error.message : String(error),
+      })
+    }
+  })
+
+  app.get('/api/market/token/:mint/holders', async (request, reply) => {
+    const params = z.object({ mint: z.string().min(2).max(64) }).parse(request.params)
+    try {
+      return await getTokenTopHoldersNgn(params.mint)
+    } catch (error) {
+      return reply.status(502).send({
+        error: 'Unable to fetch top holders from CoinGecko',
+        detail: error instanceof Error ? error.message : String(error),
+      })
+    }
+  })
+
+  app.get('/api/market/token/:mint/trades', async (request, reply) => {
+    const params = z.object({ mint: z.string().min(2).max(64) }).parse(request.params)
+    try {
+      return await getTokenRecentTradesNgn(params.mint)
+    } catch (error) {
+      return reply.status(502).send({
+        error: 'Unable to fetch pool trade tape from CoinGecko',
         detail: error instanceof Error ? error.message : String(error),
       })
     }

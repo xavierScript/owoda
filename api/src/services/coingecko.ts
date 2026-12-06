@@ -815,3 +815,280 @@ export async function getMainnetWalletIntelligence(walletAddress: string) {
     }
   })
 }
+
+export async function getRwaMarketsNgn(assetType: 'all' | 'stock' | 'commodity' | 'etf' = 'all') {
+  const usdToNgn = await getUsdToNgnRate()
+
+  return cache.getOrSet(`cg:rwas:${assetType}`, 60_000, async () => {
+    const raw = await cgFetch<
+      Array<{
+        id: string
+        symbol: string
+        name: string
+        asset_type: 'stock' | 'commodity' | 'etf'
+        image?: string
+        tokenized_market_data?: {
+          current_price?: number | null
+          market_cap?: number | null
+          total_volume?: number | null
+          high_24h?: number | null
+          low_24h?: number | null
+          price_change_percentage_24h?: number | null
+          price_change_percentage_7d_in_currency?: number | null
+          last_updated?: string | null
+          sparkline_in_7d?: { price?: number[] }
+        }
+      }>
+    >('/rwas/markets', {
+      ...(assetType !== 'all' ? { asset_type: assetType } : {}),
+      order: 'market_cap_desc',
+      per_page: 40,
+      page: 1,
+      sparkline: true,
+      price_change_percentage: '24h,7d',
+    })
+
+    const items = (Array.isArray(raw) ? raw : [])
+      .map((item) => {
+        const md = item.tokenized_market_data ?? {}
+        const priceUsd = Number(md.current_price ?? 0)
+        const marketCapUsd = md.market_cap ? Number(md.market_cap) : null
+        const volumeUsd = md.total_volume ? Number(md.total_volume) : null
+        const sparkUsd = md.sparkline_in_7d?.price ?? []
+        return {
+          id: item.id,
+          symbol: (item.symbol ?? '').toUpperCase(),
+          name: item.name,
+          assetType: item.asset_type,
+          logoUrl: item.image ?? null,
+          priceUsd,
+          priceNgn: priceUsd * usdToNgn,
+          marketCapNgn: marketCapUsd !== null ? marketCapUsd * usdToNgn : null,
+          volume24hNgn: volumeUsd !== null ? volumeUsd * usdToNgn : null,
+          change24hPct:
+            typeof md.price_change_percentage_24h === 'number'
+              ? md.price_change_percentage_24h
+              : null,
+          change7dPct:
+            typeof md.price_change_percentage_7d_in_currency === 'number'
+              ? md.price_change_percentage_7d_in_currency
+              : null,
+          sparklineNgn: sparkUsd.slice(-24).map((p) => p * usdToNgn),
+          lastUpdated: md.last_updated ?? null,
+        }
+      })
+      .filter((i) => i.priceUsd > 0)
+
+    return {
+      usdToNgn,
+      assetType,
+      items,
+      observedAt: new Date().toISOString(),
+      attribution: COINGECKO_ATTRIBUTION,
+    }
+  })
+}
+
+export async function getRwaDetailNgn(id: string) {
+  const usdToNgn = await getUsdToNgnRate()
+
+  return cache.getOrSet(`cg:rwa-detail:${id}`, 60_000, async () => {
+    const [detail, tickersRes] = await Promise.all([
+      cgFetch<Record<string, unknown>>(`/rwas/${encodeURIComponent(id)}`),
+      cgFetch<{
+        tickers?: Array<{
+          base?: string
+          target?: string
+          market?: { name?: string }
+          last?: number
+          converted_last?: { usd?: number }
+          converted_volume?: { usd?: number }
+          trust_score?: string | null
+          trade_url?: string | null
+        }>
+      }>(`/rwas/${encodeURIComponent(id)}/tickers`).catch(() => ({ tickers: [] })),
+    ])
+
+    const md = (detail.tokenized_market_data as Record<string, unknown> | undefined) ?? {}
+    const priceUsd = Number(md.current_price ?? 0)
+    const marketCapUsd = md.market_cap ? Number(md.market_cap) : null
+    const volumeUsd = md.total_volume ? Number(md.total_volume) : null
+
+    const tokens = Array.isArray(detail.tokens)
+      ? (detail.tokens as Array<Record<string, unknown>>).slice(0, 8).map((t) => ({
+          id: String(t.id ?? ''),
+          symbol: String(t.symbol ?? '').toUpperCase(),
+          name: String(t.name ?? ''),
+          issuer: typeof t.issuer === 'string' ? t.issuer : null,
+          platforms: (t.platforms as Record<string, string> | undefined) ?? {},
+        }))
+      : []
+
+    const tickers = (tickersRes.tickers ?? []).slice(0, 8).map((tk) => {
+      const pUsd = Number(tk.converted_last?.usd ?? tk.last ?? 0)
+      const vUsd = Number(tk.converted_volume?.usd ?? 0)
+      return {
+        pair: `${tk.base ?? ''}/${tk.target ?? ''}`,
+        venue: tk.market?.name ?? 'Exchange',
+        priceUsd: pUsd,
+        priceNgn: pUsd * usdToNgn,
+        volume24hNgn: vUsd * usdToNgn,
+        trustScore: tk.trust_score ?? null,
+      }
+    })
+
+    return {
+      id: String(detail.id ?? id),
+      symbol: String(detail.symbol ?? '').toUpperCase(),
+      name: String(detail.name ?? id),
+      assetType: String(detail.asset_type ?? 'stock'),
+      logoUrl: typeof detail.image === 'string' ? detail.image : null,
+      description:
+        typeof detail.description === 'string' ? detail.description.slice(0, 420) : null,
+      usdToNgn,
+      priceUsd,
+      priceNgn: priceUsd * usdToNgn,
+      marketCapNgn: marketCapUsd !== null ? marketCapUsd * usdToNgn : null,
+      volume24hNgn: volumeUsd !== null ? volumeUsd * usdToNgn : null,
+      change24hPct:
+        typeof md.price_change_percentage_24h === 'number'
+          ? md.price_change_percentage_24h
+          : null,
+      tokens,
+      tickers,
+      observedAt: new Date().toISOString(),
+      attribution: COINGECKO_ATTRIBUTION,
+    }
+  })
+}
+
+export async function getTokenTopHoldersNgn(mintOrSymbol: string) {
+  const known = findTokenByMintOrSymbol(mintOrSymbol)
+  const mint = known?.mainnetMint ?? mintOrSymbol.trim()
+  const usdToNgn = await getUsdToNgnRate()
+
+  return cache.getOrSet(`cg:holders:${mint}`, 60_000, async () => {
+    const res = await cgFetch<{
+      data?: {
+        attributes?: {
+          holders?: Array<{
+            rank?: number
+            address?: string
+            label?: string | null
+            amount?: string
+            percentage?: string
+            value?: string
+          }>
+        }
+      }
+    }>(`/onchain/networks/solana/tokens/${encodeURIComponent(mint)}/top_holders`, {
+      holders: 10,
+    }).catch(() => null)
+
+    const holders = (res?.data?.attributes?.holders ?? []).slice(0, 10).map((h, idx) => {
+      const valueUsd = Number(h.value ?? 0)
+      return {
+        rank: h.rank ?? idx + 1,
+        address: h.address ?? '',
+        label: h.label ?? null,
+        amount: Number(h.amount ?? 0),
+        percentage: Number(h.percentage ?? 0),
+        valueUsd,
+        valueNgn: valueUsd * usdToNgn,
+      }
+    })
+
+    return {
+      mint,
+      usdToNgn,
+      holders,
+      observedAt: new Date().toISOString(),
+      attribution: COINGECKO_ATTRIBUTION,
+    }
+  })
+}
+
+export async function getTokenRecentTradesNgn(mintOrSymbol: string) {
+  const intel = await getTokenIntelligenceAndSafety(mintOrSymbol)
+  const usdToNgn = intel.usdToNgn
+
+  if (!intel.topPoolAddress) {
+    return {
+      mint: intel.mint,
+      poolAddress: null,
+      buyCount: 0,
+      sellCount: 0,
+      buyVolumeNgn: 0,
+      sellVolumeNgn: 0,
+      buySharePct: 50,
+      trades: [],
+      observedAt: new Date().toISOString(),
+      attribution: COINGECKO_ATTRIBUTION,
+    }
+  }
+
+  return cache.getOrSet(`cg:pool-trades:${intel.topPoolAddress}`, 20_000, async () => {
+    const res = await cgFetch<{
+      data?: Array<{
+        id?: string
+        attributes?: {
+          block_timestamp?: string
+          tx_hash?: string
+          tx_from_address?: string
+          kind?: string
+          volume_in_usd?: string
+          is_anomalous?: boolean
+        }
+      }>
+    }>(`/onchain/networks/solana/pools/${encodeURIComponent(intel.topPoolAddress!)}/trades`).catch(
+      () => null,
+    )
+
+    let buyCount = 0
+    let sellCount = 0
+    let buyVolumeNgn = 0
+    let sellVolumeNgn = 0
+
+    const trades = (res?.data ?? []).slice(0, 15).map((item) => {
+      const a = item.attributes ?? {}
+      const kind: 'buy' | 'sell' = a.kind === 'sell' ? 'sell' : 'buy'
+      const volumeUsd = Number(a.volume_in_usd ?? 0)
+      const volumeNgn = volumeUsd * usdToNgn
+
+      if (kind === 'buy') {
+        buyCount += 1
+        buyVolumeNgn += volumeNgn
+      } else {
+        sellCount += 1
+        sellVolumeNgn += volumeNgn
+      }
+
+      return {
+        id: item.id ?? a.tx_hash ?? Math.random().toString(),
+        kind,
+        volumeUsd,
+        volumeNgn,
+        timestamp: a.block_timestamp ?? new Date().toISOString(),
+        txHash: a.tx_hash ?? '',
+        wallet: a.tx_from_address ?? '',
+        isAnomalous: Boolean(a.is_anomalous),
+      }
+    })
+
+    const totalVol = buyVolumeNgn + sellVolumeNgn
+    const buySharePct = totalVol > 0 ? (buyVolumeNgn / totalVol) * 100 : 50
+
+    return {
+      mint: intel.mint,
+      poolAddress: intel.topPoolAddress,
+      buyCount,
+      sellCount,
+      buyVolumeNgn,
+      sellVolumeNgn,
+      buySharePct,
+      trades,
+      observedAt: new Date().toISOString(),
+      attribution: COINGECKO_ATTRIBUTION,
+    }
+  })
+}

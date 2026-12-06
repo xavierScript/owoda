@@ -12,6 +12,7 @@ export default function PayLayout() {
       }}
     >
       <Stack.Screen name="index" options={{ headerShown: false }} />
+      <Stack.Screen name="send" options={{ title: 'Send in ₦' }} />
       <Stack.Screen name="invoice/[id]" options={{ title: 'Owoda Checkout' }} />
       <Stack.Screen name="token/[mint]" options={{ title: 'Token Intelligence' }} />
     </Stack>

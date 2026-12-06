@@ -28,6 +28,7 @@ import {
   useEvaluateAlerts,
   useNotifications,
   usePriceAlerts,
+  useRwaMarkets,
   useTogglePriceAlert,
 } from './data-access/use-owoda-queries'
 import { CoinGeckoAttribution } from './ui/coingecko-attribution'
@@ -43,7 +44,7 @@ export function OwodaMarketsScreen() {
   const { isDark } = useTheme()
   const palette = isDark ? OWODA_COLORS.dark : OWODA_COLORS.light
 
-  const [section, setSection] = useState<'DISCOVER' | 'WATCH'>('DISCOVER')
+  const [section, setSection] = useState<'DISCOVER' | 'RWA' | 'WATCH'>('DISCOVER')
   const alertsQuery = usePriceAlerts(account?.address?.toString())
   const activeCount = (alertsQuery.data?.alerts ?? []).filter((a) => a.isActive).length
 
@@ -77,12 +78,35 @@ export function OwodaMarketsScreen() {
           >
             <Text
               style={{
-                fontSize: 13,
+                fontSize: 12,
                 fontWeight: section === 'DISCOVER' ? '700' : '500',
                 color: section === 'DISCOVER' ? palette.ink : palette.muted,
               }}
             >
-              Discover
+              Crypto
+            </Text>
+          </Pressable>
+          <Pressable
+            onPress={() => {
+              void Haptics.selectionAsync()
+              setSection('RWA')
+            }}
+            style={{
+              flex: 1,
+              alignItems: 'center',
+              paddingVertical: 8,
+              borderRadius: 11,
+              backgroundColor: section === 'RWA' ? palette.surface : 'transparent',
+            }}
+          >
+            <Text
+              style={{
+                fontSize: 12,
+                fontWeight: section === 'RWA' ? '700' : '500',
+                color: section === 'RWA' ? palette.ink : palette.muted,
+              }}
+            >
+              Stocks &amp; Gold
             </Text>
           </Pressable>
           <Pressable
@@ -95,7 +119,7 @@ export function OwodaMarketsScreen() {
               flexDirection: 'row',
               alignItems: 'center',
               justifyContent: 'center',
-              gap: 6,
+              gap: 5,
               paddingVertical: 8,
               borderRadius: 11,
               backgroundColor: section === 'WATCH' ? palette.surface : 'transparent',
@@ -103,18 +127,18 @@ export function OwodaMarketsScreen() {
           >
             <Text
               style={{
-                fontSize: 13,
+                fontSize: 12,
                 fontWeight: section === 'WATCH' ? '700' : '500',
                 color: section === 'WATCH' ? palette.ink : palette.muted,
               }}
             >
-              Price Watch
+              Watch
             </Text>
             {activeCount > 0 ? (
               <View
                 style={{
                   backgroundColor: palette.accentSoft,
-                  paddingHorizontal: 6,
+                  paddingHorizontal: 5,
                   paddingVertical: 1,
                   borderRadius: 999,
                 }}
@@ -128,8 +152,154 @@ export function OwodaMarketsScreen() {
         </View>
       </View>
 
-      {section === 'DISCOVER' ? <DiscoverSubView /> : <PriceWatchSubView />}
+      {section === 'DISCOVER' ? (
+        <DiscoverSubView />
+      ) : section === 'RWA' ? (
+        <RwaStocksSubView />
+      ) : (
+        <PriceWatchSubView />
+      )}
     </View>
+  )
+}
+
+function RwaStocksSubView() {
+  const { isDark } = useTheme()
+  const palette = isDark ? OWODA_COLORS.dark : OWODA_COLORS.light
+  const [assetType, setAssetType] = useState<'all' | 'stock' | 'commodity' | 'etf'>('all')
+
+  const rwasQuery = useRwaMarkets(assetType)
+
+  return (
+    <ScrollView
+      style={{ flex: 1 }}
+      contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 32, gap: 14 }}
+      refreshControl={
+        <RefreshControl
+          refreshing={rwasQuery.isRefetching}
+          onRefresh={() => void rwasQuery.refetch()}
+          tintColor={palette.accent}
+        />
+      }
+    >
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        {[
+          { id: 'all' as const, label: 'All RWAs' },
+          { id: 'stock' as const, label: 'US Stocks' },
+          { id: 'commodity' as const, label: 'Gold & Metals' },
+          { id: 'etf' as const, label: 'ETFs' },
+        ].map((f) => {
+          const active = assetType === f.id
+          return (
+            <Pressable
+              key={f.id}
+              onPress={() => {
+                void Haptics.selectionAsync()
+                setAssetType(f.id)
+              }}
+              style={{
+                backgroundColor: active ? palette.ink : palette.surface,
+                borderWidth: active ? 0 : 1,
+                borderColor: palette.hairline,
+                paddingHorizontal: 12,
+                paddingVertical: 7,
+                borderRadius: 999,
+              }}
+            >
+              <Text
+                style={{
+                  fontSize: 12,
+                  fontWeight: '600',
+                  color: active ? palette.surface : palette.muted,
+                }}
+              >
+                {f.label}
+              </Text>
+            </Pressable>
+          )
+        })}
+      </View>
+
+      {rwasQuery.isLoading ? (
+        <SkeletonListRows count={7} />
+      ) : (
+        <View
+          style={{
+            backgroundColor: palette.surface,
+            borderRadius: 18,
+            overflow: 'hidden',
+            borderWidth: 1,
+            borderColor: palette.hairline,
+          }}
+        >
+          {(rwasQuery.data?.items ?? []).map((item, idx, arr) => {
+            const up = (item.change24hPct ?? 0) >= 0
+            return (
+              <Pressable
+                key={item.id}
+                onPress={() =>
+                  router.push({ pathname: '/markets/rwa/[id]', params: { id: item.id } })
+                }
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  paddingHorizontal: 16,
+                  paddingVertical: 13,
+                  borderBottomWidth: idx === arr.length - 1 ? 0 : 1,
+                  borderBottomColor: palette.hairline,
+                }}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 11, flex: 1, paddingRight: 10 }}>
+                  <TokenAvatar symbol={item.symbol} logoUrl={item.logoUrl} size={36} />
+                  <View style={{ flex: 1 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <Text style={{ fontSize: 14, fontWeight: '700', color: palette.ink }} numberOfLines={1}>
+                        {item.name}
+                      </Text>
+                      <View
+                        style={{
+                          backgroundColor: palette.subtle,
+                          paddingHorizontal: 6,
+                          paddingVertical: 1.5,
+                          borderRadius: 6,
+                        }}
+                      >
+                        <Text style={{ fontSize: 9, fontWeight: '700', color: palette.muted, textTransform: 'uppercase' }}>
+                          {item.assetType === 'commodity' ? 'GOLD' : item.assetType}
+                        </Text>
+                      </View>
+                    </View>
+                    <Text style={[TABULAR_NUMS, { fontSize: 11, color: palette.muted, marginTop: 1 }]}>
+                      {item.symbol} · MCap {formatNgn(item.marketCapNgn, { compact: true })}
+                    </Text>
+                  </View>
+                </View>
+
+                <View style={{ alignItems: 'flex-end' }}>
+                  <NairaAmount amount={item.priceNgn} size="md" color={palette.ink} align="right" />
+                  <Text
+                    style={[
+                      TABULAR_NUMS,
+                      {
+                        fontSize: 11,
+                        fontWeight: '600',
+                        color: up ? palette.positive : palette.danger,
+                        marginTop: 1,
+                      },
+                    ]}
+                  >
+                    {formatPct(item.change24hPct)}
+                  </Text>
+                </View>
+              </Pressable>
+            )
+          })}
+        </View>
+      )}
+
+      <CoinGeckoAttribution observedAt={rwasQuery.data?.observedAt} />
+    </ScrollView>
   )
 }
 

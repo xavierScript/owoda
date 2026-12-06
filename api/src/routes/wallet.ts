@@ -2,8 +2,13 @@ import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { COINGECKO_ATTRIBUTION, SUPPORTED_TOKENS, type SolanaClusterMode } from '../config.js'
 import { prisma } from '../lib/prisma.js'
-import { getCoreMarketRates, getMainnetWalletIntelligence } from '../services/coingecko.js'
-import { getClusterRpcBalances, isValidSolanaAddress } from '../services/solana.js'
+import { getCoreMarketRates, getMainnetWalletIntelligence, getTokenQuoteNgn } from '../services/coingecko.js'
+import { notifyWallet } from '../services/push.js'
+import {
+  getClusterRpcBalances,
+  isValidSolanaAddress,
+  verifyDirectTransferOnChain,
+} from '../services/solana.js'
 
 // Public, active Solana mainnet showcase address for judges testing with an empty devnet Fake Wallet
 const DEMO_MAINNET_ADDRESS = 'vines1vzrYbzLMRdu58ou5XTby4qAqVRLmqo36NKPTg'
@@ -178,5 +183,204 @@ export async function walletRoutes(app: FastifyInstance): Promise<void> {
     })
 
     return { profile }
+  })
+
+  // Record & verify a peer-to-peer "Send in ₦" Solana transfer
+  app.post('/api/transfers/record', async (request, reply) => {
+    const body = z
+      .object({
+        signature: z.string().min(40).max(120),
+        senderAddress: z.string(),
+        recipientAddress: z.string(),
+        recipientSkr: z.string().max(80).nullable().optional(),
+        tokenMint: z.string().min(2).max(64),
+        tokenSymbol: z.string().min(1).max(16),
+        tokenAmount: z.string(),
+        tokenAmountRaw: z.string(),
+        cluster: z.enum(['devnet', 'mainnet']).default('devnet'),
+        memo: z.string().max(120).nullable().optional(),
+      })
+      .parse(request.body)
+
+    if (!isValidSolanaAddress(body.senderAddress) || !isValidSolanaAddress(body.recipientAddress)) {
+      return reply.status(400).send({ error: 'Invalid sender or recipient Solana address.' })
+    }
+
+    const existing = await prisma.directTransfer.findUnique({ where: { signature: body.signature } })
+    if (existing) {
+      return { verified: true, transfer: existing }
+    }
+
+    const isNativeSol = body.tokenMint === 'So11111111111111111111111111111111111111112'
+    const check = await verifyDirectTransferOnChain({
+      txSignature: body.signature,
+      cluster: body.cluster as SolanaClusterMode,
+      expectedRecipient: body.recipientAddress,
+      expectedTokenMint: body.tokenMint,
+      expectedRawAmount: BigInt(body.tokenAmountRaw),
+      isNativeSol,
+    })
+
+    if (!check.verified) {
+      return reply.status(400).send({
+        verified: false,
+        error: check.reason ?? 'On-chain transfer verification failed.',
+      })
+    }
+
+    const quote = await getTokenQuoteNgn(body.tokenSymbol).catch(() => null)
+    const amountNgn = quote ? Number(body.tokenAmount) * quote.priceNgn : 0
+
+    const transfer = await prisma.directTransfer.create({
+      data: {
+        signature: body.signature,
+        senderAddress: check.payerAddress ?? body.senderAddress,
+        recipientAddress: body.recipientAddress,
+        recipientSkr: body.recipientSkr ?? null,
+        tokenMint: body.tokenMint,
+        tokenSymbol: body.tokenSymbol,
+        tokenAmount: body.tokenAmount,
+        amountNgn,
+        cluster: body.cluster,
+        memo: body.memo ?? null,
+      },
+    })
+
+    const recipientLabel = body.recipientSkr || `${body.recipientAddress.slice(0, 4)}...${body.recipientAddress.slice(-4)}`
+    await Promise.all([
+      notifyWallet({
+        walletAddress: transfer.senderAddress,
+        type: 'PAYMENT_SENT',
+        title: `Sent ₦${Math.round(amountNgn).toLocaleString('en-NG')} to ${recipientLabel}`,
+        body: `${transfer.tokenAmount} ${transfer.tokenSymbol} confirmed on Solana (${transfer.cluster}).`,
+        data: { signature: transfer.signature },
+      }),
+      transfer.recipientAddress !== transfer.senderAddress
+        ? notifyWallet({
+            walletAddress: transfer.recipientAddress,
+            type: 'PAYMENT_RECEIVED',
+            title: `Received ₦${Math.round(amountNgn).toLocaleString('en-NG')}`,
+            body: `${transfer.tokenAmount} ${transfer.tokenSymbol} arrived on Solana (${transfer.cluster}).`,
+            data: { signature: transfer.signature },
+          })
+        : Promise.resolve(),
+    ])
+
+    return reply.status(201).send({ verified: true, transfer, attribution: COINGECKO_ATTRIBUTION })
+  })
+
+  // Unified Naira Activity Feed: Owoda Invoice Receipts + Direct P2P Transfers + CoinGecko Onchain Activity
+  app.get('/api/wallet/:address/activity', async (request, reply) => {
+    const { address } = z.object({ address: z.string() }).parse(request.params)
+    const { previewDemo } = z.object({ previewDemo: z.enum(['true', 'false']).optional() }).parse(request.query)
+
+    const target = previewDemo === 'true' ? DEMO_MAINNET_ADDRESS : address
+    if (!isValidSolanaAddress(target)) {
+      return reply.status(400).send({ error: 'Invalid Solana wallet address.' })
+    }
+
+    const [payments, directTransfers, mainnetIntel] = await Promise.all([
+      prisma.payment.findMany({
+        where: { OR: [{ payerAddress: target }, { recipientAddress: target }] },
+        orderBy: { verifiedAt: 'desc' },
+        take: 25,
+        include: { invoice: true },
+      }),
+      prisma.directTransfer.findMany({
+        where: { OR: [{ senderAddress: target }, { recipientAddress: target }] },
+        orderBy: { verifiedAt: 'desc' },
+        take: 25,
+      }),
+      getMainnetWalletIntelligence(target).catch(() => null),
+    ])
+
+    type ActivityEntry = {
+      id: string
+      kind: 'INVOICE_SENT' | 'INVOICE_RECEIVED' | 'TRANSFER_SENT' | 'TRANSFER_RECEIVED' | 'ONCHAIN_TRANSFER'
+      title: string
+      subtitle: string
+      tokenAmount: string
+      tokenSymbol: string
+      amountNgn: number
+      direction: 'in' | 'out'
+      signature: string
+      cluster: string
+      timestamp: string
+    }
+
+    const entries: ActivityEntry[] = []
+
+    for (const p of payments) {
+      const isIn = p.recipientAddress === target
+      entries.push({
+        id: `pay_${p.id}`,
+        kind: isIn ? 'INVOICE_RECEIVED' : 'INVOICE_SENT',
+        title: isIn ? `POS Sale · ${p.invoice.merchantName}` : `Paid ${p.invoice.merchantName}`,
+        subtitle: p.invoice.memo || `Solana ${p.cluster} invoice`,
+        tokenAmount: p.tokenAmount,
+        tokenSymbol: p.tokenSymbol,
+        amountNgn: p.amountNgnAtReceipt,
+        direction: isIn ? 'in' : 'out',
+        signature: p.signature,
+        cluster: p.cluster,
+        timestamp: p.verifiedAt.toISOString(),
+      })
+    }
+
+    for (const t of directTransfers) {
+      const isIn = t.recipientAddress === target && t.senderAddress !== target
+      const peer = isIn
+        ? `${t.senderAddress.slice(0, 4)}...${t.senderAddress.slice(-4)}`
+        : t.recipientSkr || `${t.recipientAddress.slice(0, 4)}...${t.recipientAddress.slice(-4)}`
+      entries.push({
+        id: `tx_${t.id}`,
+        kind: isIn ? 'TRANSFER_RECEIVED' : 'TRANSFER_SENT',
+        title: isIn ? `Received from ${peer}` : `Sent to ${peer}`,
+        subtitle: t.memo || `Direct transfer · Solana ${t.cluster}`,
+        tokenAmount: t.tokenAmount,
+        tokenSymbol: t.tokenSymbol,
+        amountNgn: t.amountNgn,
+        direction: isIn ? 'in' : 'out',
+        signature: t.signature,
+        cluster: t.cluster,
+        timestamp: t.verifiedAt.toISOString(),
+      })
+    }
+
+    const usdToNgn = mainnetIntel?.usdToNgn ?? (await getCoreMarketRates()).usdToNgn
+    for (const cgTx of mainnetIntel?.recentTransfers ?? []) {
+      const txObj = cgTx as Record<string, unknown>
+      const sig = String(txObj.tx_hash ?? txObj.transaction_hash ?? txObj.id ?? '')
+      if (entries.some((e) => e.signature === sig)) continue
+      const dir = String(txObj.direction ?? txObj.transfer_type ?? '').toLowerCase()
+      const isIn = dir.includes('in') || dir.includes('receive')
+      const symbol = String(txObj.token_symbol ?? txObj.symbol ?? 'SPL').toUpperCase()
+      const amount = String(txObj.amount ?? txObj.token_amount ?? '0')
+      const valUsd = Number(txObj.value_usd ?? txObj.usd_value ?? 0)
+      const ts = String(txObj.timestamp ?? txObj.block_timestamp ?? new Date().toISOString())
+      entries.push({
+        id: `cg_${sig || Math.random()}`,
+        kind: 'ONCHAIN_TRANSFER',
+        title: isIn ? `Received ${symbol}` : `Sent ${symbol}`,
+        subtitle: 'Solana mainnet · CoinGecko wallet feed',
+        tokenAmount: amount,
+        tokenSymbol: symbol,
+        amountNgn: valUsd * usdToNgn,
+        direction: isIn ? 'in' : 'out',
+        signature: sig,
+        cluster: 'mainnet',
+        timestamp: ts,
+      })
+    }
+
+    entries.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+
+    return {
+      walletAddress: target,
+      isDemoPreview: previewDemo === 'true',
+      entries: entries.slice(0, 40),
+      observedAt: new Date().toISOString(),
+      attribution: COINGECKO_ATTRIBUTION,
+    }
   })
 }

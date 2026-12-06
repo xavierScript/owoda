@@ -22,7 +22,7 @@ import { WalletUiConnectButton } from '@/features/wallet/ui/wallet-ui-connect-bu
 import { ellipsify } from '@/features/wallet/util/ellipsify'
 import { formatError } from '@/features/wallet/util/format-error'
 import { getApiBaseUrl, owodaApi } from './data-access/owoda-api'
-import { setBusinessInfo, useBusinessInfo } from './data-access/owoda-store'
+import { setBusinessInfo, setOnboardingCompleted, useBusinessInfo } from './data-access/owoda-store'
 import {
   useResolveSkrAddressBackend,
   useUpdateWalletProfile,
@@ -425,6 +425,32 @@ export function OwodaProfileScreen() {
             <Text style={{ fontSize: 14, fontWeight: '600', color: palette.ink }}>Appearance</Text>
             <ShellUiThemeSwitcher />
           </View>
+
+          <Pressable
+            onPress={() => {
+              void Haptics.selectionAsync()
+              setOnboardingCompleted(false)
+            }}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              paddingHorizontal: 16,
+              paddingVertical: 14,
+              borderBottomWidth: 1,
+              borderBottomColor: palette.hairline,
+            }}
+          >
+            <View>
+              <Text style={{ fontSize: 14, fontWeight: '600', color: palette.ink }}>
+                Replay Welcome Guide
+              </Text>
+              <Text style={{ fontSize: 12, color: palette.muted, marginTop: 1 }}>
+                Review Owoda onboarding &amp; role setup
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={palette.muted} />
+          </Pressable>
 
           <View style={{ paddingHorizontal: 16, paddingVertical: 13, gap: 2 }}>
             <Text style={{ fontSize: 12, fontWeight: '600', color: palette.muted }}>

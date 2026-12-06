@@ -12,6 +12,7 @@ export default function MarketsLayout() {
       }}
     >
       <Stack.Screen name="index" options={{ headerShown: false }} />
+      <Stack.Screen name="rwa/[id]" options={{ title: 'Tokenized Asset' }} />
     </Stack>
   )
 }

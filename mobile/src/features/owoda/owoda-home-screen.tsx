@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import * as Haptics from 'expo-haptics'
 import { router } from 'expo-router'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Pressable, RefreshControl, ScrollView, Share, Text, View } from 'react-native'
 
 import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
@@ -20,12 +20,14 @@ import {
   useMerchantInsights,
   useResolveSkrAddressBackend,
   useUpdateWalletProfile,
+  useWalletActivity,
   useWalletPortfolio,
   useWalletProfile,
 } from './data-access/use-owoda-queries'
 import { CoinGeckoAttribution } from './ui/coingecko-attribution'
 import { ModeTogglePill } from './ui/mode-toggle-pill'
 import { NairaAmount } from './ui/naira-amount'
+import { NairaConverterModal } from './ui/naira-converter-modal'
 import { OWODA_COLORS, TABULAR_NUMS } from './ui/owoda-tokens'
 import { SkeletonBox, SkeletonListRows } from './ui/skeleton'
 import { TokenAvatar } from './ui/token-avatar'
@@ -44,8 +46,10 @@ export function OwodaHomeScreen() {
   const clusterMode = clusterIdToMode(cluster.id)
 
   const address = account?.address?.toString()
+  const [converterOpen, setConverterOpen] = useState(false)
   const ratesQuery = useCoreMarketRates()
   const portfolioQuery = useWalletPortfolio(address, clusterMode, demoPreview)
+  const activityQuery = useWalletActivity(address, demoPreview)
   const merchantQuery = useMerchantInsights(mode === 'MERCHANT' ? address : undefined)
   const profileQuery = useWalletProfile(address)
   const skrQuery = useResolveSkrAddressBackend(address)
@@ -272,8 +276,8 @@ export function OwodaHomeScreen() {
               </Pressable>
             </View>
 
-            {/* 3-Column Quick Actions */}
-            <View style={{ flexDirection: 'row', gap: 10, paddingTop: 4 }}>
+            {/* 4-Column Quick Actions */}
+            <View style={{ flexDirection: 'row', gap: 8, paddingTop: 4 }}>
               <QuickActionButton
                 icon="scan-outline"
                 label="Pay QR"
@@ -282,19 +286,81 @@ export function OwodaHomeScreen() {
                 onPress={() => router.push('/pay')}
               />
               <QuickActionButton
-                icon="shield-checkmark-outline"
-                label="Check Token"
+                icon="paper-plane-outline"
+                label="Send ₦"
                 palette={palette}
-                onPress={() => router.push('/pay')}
+                onPress={() => router.push('/pay/send')}
               />
               <QuickActionButton
-                icon="notifications-outline"
-                label="Price Watch"
+                icon="swap-horizontal-outline"
+                label="₦ Calc"
                 palette={palette}
-                onPress={() => router.push('/markets')}
+                onPress={() => setConverterOpen(true)}
+              />
+              <QuickActionButton
+                icon="time-outline"
+                label="Activity"
+                palette={palette}
+                onPress={() => router.push('/activity')}
               />
             </View>
           </View>
+
+          {/* Compact Recent Activity Preview */}
+          {(activityQuery.data?.entries.length ?? 0) > 0 ? (
+            <View style={{ gap: 10 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Text style={{ fontSize: 13, fontWeight: '700', color: palette.ink }}>Recent Activity</Text>
+                <Pressable onPress={() => router.push('/activity')}>
+                  <Text style={{ fontSize: 12, fontWeight: '600', color: palette.accent }}>View all</Text>
+                </Pressable>
+              </View>
+              <View
+                style={{
+                  backgroundColor: palette.surface,
+                  borderRadius: 18,
+                  overflow: 'hidden',
+                  borderWidth: 1,
+                  borderColor: palette.hairline,
+                }}
+              >
+                {activityQuery.data!.entries.slice(0, 3).map((item, idx, arr) => {
+                  const isIn = item.direction === 'in'
+                  return (
+                    <Pressable
+                      key={item.id}
+                      onPress={() => router.push('/activity')}
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        paddingHorizontal: 16,
+                        paddingVertical: 12,
+                        borderBottomWidth: idx === arr.length - 1 ? 0 : 1,
+                        borderBottomColor: palette.hairline,
+                      }}
+                    >
+                      <View style={{ flex: 1, paddingRight: 8 }}>
+                        <Text style={{ fontSize: 13, fontWeight: '600', color: palette.ink }} numberOfLines={1}>
+                          {item.title}
+                        </Text>
+                        <Text style={{ fontSize: 11, color: palette.muted }} numberOfLines={1}>
+                          {item.tokenAmount} {item.tokenSymbol} · {item.cluster}
+                        </Text>
+                      </View>
+                      <NairaAmount
+                        amount={isIn ? item.amountNgn : -item.amountNgn}
+                        size="sm"
+                        signed
+                        color={isIn ? palette.positive : palette.ink}
+                        align="right"
+                      />
+                    </Pressable>
+                  )
+                })}
+              </View>
+            </View>
+          ) : null}
 
           {/* Buyer Holdings Grouped Ledger */}
           <View style={{ gap: 10 }}>
@@ -659,6 +725,7 @@ export function OwodaHomeScreen() {
       </View>
 
       <CoinGeckoAttribution observedAt={rates?.observedAt} />
+      <NairaConverterModal visible={converterOpen} onClose={() => setConverterOpen(false)} />
     </ScrollView>
   )
 }

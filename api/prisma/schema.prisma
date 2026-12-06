@@ -108,3 +108,21 @@ model AlertNotification {
 
   @@index([walletAddress, createdAt])
 }
+
+model DirectTransfer {
+  id               String   @id @default(cuid())
+  signature        String   @unique
+  senderAddress    String
+  recipientAddress String
+  recipientSkr     String?
+  tokenMint        String
+  tokenSymbol      String
+  tokenAmount      String
+  amountNgn        Float
+  cluster          String   @default("devnet")
+  memo             String?
+  verifiedAt       DateTime @default(now())
+
+  @@index([senderAddress, verifiedAt])
+  @@index([recipientAddress, verifiedAt])
+}
