@@ -1,6 +1,7 @@
 import Constants from 'expo-constants'
 import {
   AndroidImportance,
+  SchedulableTriggerInputTypes,
   getExpoPushTokenAsync,
   getPermissionsAsync,
   requestPermissionsAsync,
@@ -58,6 +59,31 @@ export async function triggerLocalNotification(title: string, body: string): Pro
     await scheduleNotificationAsync({
       content: { title, body, sound: true },
       trigger: null,
+    })
+  } catch {
+    // Ignore if notifications aren't permitted
+  }
+}
+
+export async function scheduleWeeklySavingsReminder(
+  goalName: string,
+  dayIndexZeroSun: number,
+): Promise<void> {
+  try {
+    // Expo weekly weekday uses 1 = Sunday .. 7 = Saturday
+    const weekday = Math.max(1, Math.min(7, dayIndexZeroSun + 1))
+    await scheduleNotificationAsync({
+      content: {
+        title: `Time to top up "${goalName}"`,
+        body: 'Stay consistent with your Owoda Target Save goal in Naira.',
+        sound: true,
+      },
+      trigger: {
+        type: SchedulableTriggerInputTypes.WEEKLY,
+        weekday,
+        hour: 9,
+        minute: 0,
+      },
     })
   } catch {
     // Ignore if notifications aren't permitted

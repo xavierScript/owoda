@@ -13,6 +13,7 @@ export default function WalletLayout() {
     >
       <Stack.Screen name="index" options={{ headerShown: false }} />
       <Stack.Screen name="activity" options={{ title: 'Activity' }} />
+      <Stack.Screen name="save" options={{ title: 'Owoda Save' }} />
     </Stack>
   )
 }

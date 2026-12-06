@@ -23,6 +23,7 @@ import {
   useCoreMarketRates,
   useMerchantInsights,
   useResolveSkrAddressBackend,
+  useSavingsPots,
   useUpdateWalletProfile,
   useWalletActivity,
   useWalletPortfolio,
@@ -58,6 +59,7 @@ export function OwodaHomeScreen() {
   const ratesQuery = useCoreMarketRates()
   const portfolioQuery = useWalletPortfolio(address, clusterMode, demoPreview)
   const activityQuery = useWalletActivity(address, demoPreview)
+  const savingsQuery = useSavingsPots(mode === 'BUYER' ? address : undefined, clusterMode)
   const merchantQuery = useMerchantInsights(mode === 'MERCHANT' ? address : undefined)
   const profileQuery = useWalletProfile(address)
   const skrQuery = useResolveSkrAddressBackend(address)
@@ -336,6 +338,53 @@ export function OwodaHomeScreen() {
                 onPress={() => router.push('/activity')}
               />
             </View>
+
+            {/* Owoda Save Entry Card (SafeLock On-Chain + Target Save) */}
+            <Pressable
+              onPress={() => {
+                void Haptics.selectionAsync()
+                router.push('/save')
+              }}
+              style={{
+                backgroundColor: palette.surface,
+                borderRadius: 18,
+                padding: 15,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 12,
+                borderWidth: 1,
+                borderColor: palette.hairline,
+              }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 }}>
+                <View
+                  style={{
+                    width: 40,
+                    height: 40,
+                    borderRadius: 12,
+                    backgroundColor: palette.accentSoft,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Ionicons name="lock-closed-outline" size={19} color={palette.accent} />
+                </View>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={{ fontSize: 14, fontWeight: '700', color: palette.ink }}>
+                    Owoda Save
+                  </Text>
+                  <Text style={{ fontSize: 12, color: palette.muted }} numberOfLines={1}>
+                    {(savingsQuery.data?.summary.potCount ?? 0) > 0
+                      ? hideBalances
+                        ? `₦ ••••• across ${savingsQuery.data!.summary.potCount} goal(s) · SafeLock`
+                        : `${formatNgn(savingsQuery.data!.summary.totalCurrentValueNgn)} saved · SafeLock & Target Save`
+                      : 'SafeLock on-chain vaults & Target Save goals'}
+                  </Text>
+                </View>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={palette.muted} />
+            </Pressable>
           </View>
 
           {/* Compact Recent Activity Preview */}
