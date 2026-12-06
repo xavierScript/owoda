@@ -19,6 +19,7 @@ import {
   TextInput,
   View,
 } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
 import { useTheme } from '@/features/shell/data-access/use-theme'
@@ -37,7 +38,7 @@ import {
 } from './data-access/use-owoda-queries'
 import { CoinGeckoAttribution } from './ui/coingecko-attribution'
 import { NairaAmount } from './ui/naira-amount'
-import { OWODA_COLORS, TABULAR_NUMS } from './ui/owoda-tokens'
+import { OWODA_COLORS, PRESS_FEEDBACK, TABULAR_NUMS, cardElevation } from './ui/owoda-tokens'
 import { SkeletonBox, SkeletonListRows } from './ui/skeleton'
 import { TokenAvatar } from './ui/token-avatar'
 import { executeDirectTransfer } from './util/execute-direct-transfer'
@@ -64,6 +65,8 @@ const LOCK_DURATIONS: { label: string; seconds: number; badge?: string }[] = [
 ]
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const SAFELOCK_PRESETS = [10_000, 25_000, 50_000, 100_000]
+const TARGET_GOAL_PRESETS = [100_000, 250_000, 500_000, 1_000_000]
 
 function formatCountdown(remainingSeconds: number): string {
   if (remainingSeconds <= 0) return 'Unlocked'
@@ -198,6 +201,7 @@ function SafeLockSubView() {
   const { client, cluster } = useAppCluster()
   const { isDark } = useTheme()
   const palette = isDark ? OWODA_COLORS.dark : OWODA_COLORS.light
+  const insets = useSafeAreaInsets()
   const { toast } = useToast()
   const qc = useQueryClient()
 
@@ -417,14 +421,17 @@ function SafeLockSubView() {
       >
         {/* SafeLock Hero Summary */}
         <View
-          style={{
-            backgroundColor: palette.surface,
-            borderRadius: 22,
-            padding: 20,
-            gap: 14,
-            borderWidth: 1,
-            borderColor: palette.hairline,
-          }}
+          style={[
+            {
+              backgroundColor: palette.surface,
+              borderRadius: 22,
+              padding: 20,
+              gap: 14,
+              borderWidth: 1,
+              borderColor: palette.hairline,
+            },
+            cardElevation(isDark),
+          ]}
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -505,15 +512,18 @@ function SafeLockSubView() {
                 void Haptics.selectionAsync()
                 setCreateOpen(true)
               }}
-              style={{
-                backgroundColor: palette.accent,
-                borderRadius: 14,
-                paddingVertical: 13,
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 7,
-              }}
+              style={({ pressed }) => [
+                {
+                  backgroundColor: palette.accent,
+                  borderRadius: 14,
+                  paddingVertical: 13,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 7,
+                },
+                pressed && PRESS_FEEDBACK,
+              ]}
             >
               <Ionicons name="lock-closed" size={16} color="#FFFFFF" />
               <Text style={{ fontSize: 14, fontWeight: '700', color: '#FFFFFF' }}>
@@ -723,168 +733,214 @@ function SafeLockSubView() {
           <Pressable style={{ flex: 1 }} onPress={() => setCreateOpen(false)} />
           <View
             style={{
+              maxHeight: '86%',
               backgroundColor: palette.surface,
               borderTopLeftRadius: 24,
               borderTopRightRadius: 24,
-              padding: 20,
-              gap: 14,
+              paddingTop: 12,
+              paddingBottom: Math.max(20, insets.bottom + 8),
             }}
           >
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <Text style={{ fontSize: 17, fontWeight: '800', color: palette.ink }}>
-                Create SafeLock Vault
-              </Text>
-              <Pressable onPress={() => setCreateOpen(false)} hitSlop={10}>
-                <Ionicons name="close" size={22} color={palette.muted} />
-              </Pressable>
-            </View>
-
-            <View style={{ gap: 6 }}>
-              <Text style={{ fontSize: 11, fontWeight: '600', color: palette.muted }}>Vault Label</Text>
-              <TextInput
-                value={labelInput}
-                onChangeText={setLabelInput}
-                maxLength={32}
-                placeholder="e.g. House Rent, Tuition, New Laptop"
-                placeholderTextColor={palette.muted}
-                style={{
-                  backgroundColor: palette.subtle,
-                  borderRadius: 12,
-                  paddingHorizontal: 13,
-                  paddingVertical: 10,
-                  fontSize: 14,
-                  color: palette.ink,
-                }}
-              />
-            </View>
-
-            <View style={{ flexDirection: 'row', gap: 10 }}>
-              <View style={{ flex: 1, gap: 6 }}>
-                <Text style={{ fontSize: 11, fontWeight: '600', color: palette.muted }}>
-                  Initial Lock (₦)
+            <View
+              style={{
+                alignSelf: 'center',
+                width: 36,
+                height: 4,
+                borderRadius: 2,
+                backgroundColor: palette.hairline,
+                marginBottom: 12,
+              }}
+            />
+            <ScrollView
+              contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 8, gap: 14 }}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Text style={{ fontSize: 17, fontWeight: '800', color: palette.ink }}>
+                  Create SafeLock Vault
                 </Text>
+                <Pressable onPress={() => setCreateOpen(false)} hitSlop={10}>
+                  <Ionicons name="close" size={22} color={palette.muted} />
+                </Pressable>
+              </View>
+
+              <View style={{ gap: 6 }}>
+                <Text style={{ fontSize: 11, fontWeight: '600', color: palette.muted }}>Vault Label</Text>
                 <TextInput
-                  value={depositNgnStr}
-                  onChangeText={setDepositNgnStr}
-                  keyboardType="numeric"
-                  placeholder="25000"
+                  value={labelInput}
+                  onChangeText={setLabelInput}
+                  maxLength={32}
+                  placeholder="e.g. House Rent, Tuition, New Laptop"
                   placeholderTextColor={palette.muted}
-                  style={[
-                    TABULAR_NUMS,
-                    {
-                      backgroundColor: palette.subtle,
-                      borderRadius: 12,
-                      paddingHorizontal: 13,
-                      paddingVertical: 10,
-                      fontSize: 15,
-                      fontWeight: '700',
-                      color: palette.ink,
-                    },
-                  ]}
+                  style={{
+                    backgroundColor: palette.subtle,
+                    borderRadius: 12,
+                    paddingHorizontal: 13,
+                    paddingVertical: 10,
+                    fontSize: 14,
+                    color: palette.ink,
+                  }}
                 />
               </View>
-              <View style={{ flex: 1, gap: 6 }}>
-                <Text style={{ fontSize: 11, fontWeight: '600', color: palette.muted }}>
-                  Goal Target (₦)
-                </Text>
-                <TextInput
-                  value={targetNgnStr}
-                  onChangeText={setTargetNgnStr}
-                  keyboardType="numeric"
-                  placeholder="250000"
-                  placeholderTextColor={palette.muted}
-                  style={[
-                    TABULAR_NUMS,
-                    {
-                      backgroundColor: palette.subtle,
-                      borderRadius: 12,
-                      paddingHorizontal: 13,
-                      paddingVertical: 10,
-                      fontSize: 15,
-                      fontWeight: '700',
-                      color: palette.ink,
-                    },
-                  ]}
-                />
-              </View>
-            </View>
 
-            <Text style={[TABULAR_NUMS, { fontSize: 12, fontWeight: '600', color: palette.accent }]}>
-              {initialSol > 0
-                ? `Locks ≈ ${initialSol.toFixed(4)} SOL (CoinGecko 1 SOL = ${formatNgn(solPriceNgn)})`
-                : 'Loading live CoinGecko SOL/NGN rate...'}
-            </Text>
-
-            <View style={{ gap: 7 }}>
-              <Text style={{ fontSize: 11, fontWeight: '600', color: palette.muted }}>Lock Duration</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 7 }}>
-                {LOCK_DURATIONS.map((opt) => {
-                  const active = durationSec === opt.seconds
-                  return (
-                    <Pressable
-                      key={opt.seconds}
-                      onPress={() => {
-                        void Haptics.selectionAsync()
-                        setDurationSec(opt.seconds)
-                      }}
-                      style={{
-                        backgroundColor: active ? palette.ink : palette.subtle,
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                <View style={{ flex: 1, gap: 6 }}>
+                  <Text style={{ fontSize: 11, fontWeight: '600', color: palette.muted }}>
+                    Initial Lock (₦)
+                  </Text>
+                  <TextInput
+                    value={depositNgnStr}
+                    onChangeText={setDepositNgnStr}
+                    keyboardType="numeric"
+                    placeholder="25000"
+                    placeholderTextColor={palette.muted}
+                    style={[
+                      TABULAR_NUMS,
+                      {
+                        backgroundColor: palette.subtle,
+                        borderRadius: 12,
                         paddingHorizontal: 13,
-                        paddingVertical: 8,
+                        paddingVertical: 10,
+                        fontSize: 15,
+                        fontWeight: '700',
+                        color: palette.ink,
+                      },
+                    ]}
+                  />
+                </View>
+                <View style={{ flex: 1, gap: 6 }}>
+                  <Text style={{ fontSize: 11, fontWeight: '600', color: palette.muted }}>
+                    Goal Target (₦)
+                  </Text>
+                  <TextInput
+                    value={targetNgnStr}
+                    onChangeText={setTargetNgnStr}
+                    keyboardType="numeric"
+                    placeholder="250000"
+                    placeholderTextColor={palette.muted}
+                    style={[
+                      TABULAR_NUMS,
+                      {
+                        backgroundColor: palette.subtle,
+                        borderRadius: 12,
+                        paddingHorizontal: 13,
+                        paddingVertical: 10,
+                        fontSize: 15,
+                        fontWeight: '700',
+                        color: palette.ink,
+                      },
+                    ]}
+                  />
+                </View>
+              </View>
+
+              <View style={{ flexDirection: 'row', gap: 7 }}>
+                {SAFELOCK_PRESETS.map((amt) => (
+                  <Pressable
+                    key={amt}
+                    onPress={() => {
+                      void Haptics.selectionAsync()
+                      setDepositNgnStr(String(amt))
+                    }}
+                    style={({ pressed }) => [
+                      {
+                        flex: 1,
+                        backgroundColor: palette.subtle,
                         borderRadius: 999,
-                        flexDirection: 'row',
+                        paddingVertical: 6,
                         alignItems: 'center',
-                        gap: 5,
-                      }}
-                    >
-                      <Text
+                      },
+                      pressed && PRESS_FEEDBACK,
+                    ]}
+                  >
+                    <Text style={[TABULAR_NUMS, { fontSize: 11, fontWeight: '600', color: palette.ink }]}>
+                      ₦{amt / 1000}k
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+
+              <Text style={[TABULAR_NUMS, { fontSize: 12, fontWeight: '600', color: palette.accent }]}>
+                {initialSol > 0
+                  ? `Locks ≈ ${initialSol.toFixed(4)} SOL (CoinGecko 1 SOL = ${formatNgn(solPriceNgn)})`
+                  : 'Loading live CoinGecko SOL/NGN rate...'}
+              </Text>
+
+              <View style={{ gap: 7 }}>
+                <Text style={{ fontSize: 11, fontWeight: '600', color: palette.muted }}>Lock Duration</Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 7 }}>
+                  {LOCK_DURATIONS.map((opt) => {
+                    const active = durationSec === opt.seconds
+                    return (
+                      <Pressable
+                        key={opt.seconds}
+                        onPress={() => {
+                          void Haptics.selectionAsync()
+                          setDurationSec(opt.seconds)
+                        }}
                         style={{
-                          fontSize: 12,
-                          fontWeight: '700',
-                          color: active ? palette.surface : palette.ink,
+                          backgroundColor: active ? palette.ink : palette.subtle,
+                          paddingHorizontal: 13,
+                          paddingVertical: 8,
+                          borderRadius: 999,
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          gap: 5,
                         }}
                       >
-                        {opt.label}
-                      </Text>
-                      {opt.badge ? (
                         <Text
                           style={{
-                            fontSize: 9,
+                            fontSize: 12,
                             fontWeight: '700',
-                            color: active ? palette.accentSoft : palette.accent,
+                            color: active ? palette.surface : palette.ink,
                           }}
                         >
-                          {opt.badge}
+                          {opt.label}
                         </Text>
-                      ) : null}
-                    </Pressable>
-                  )
-                })}
-              </ScrollView>
-            </View>
+                        {opt.badge ? (
+                          <Text
+                            style={{
+                              fontSize: 9,
+                              fontWeight: '700',
+                              color: active ? palette.accentSoft : palette.accent,
+                            }}
+                          >
+                            {opt.badge}
+                          </Text>
+                        ) : null}
+                      </Pressable>
+                    )
+                  })}
+                </ScrollView>
+              </View>
 
-            <Text style={{ fontSize: 11, color: palette.muted, lineHeight: 16 }}>
-              Non-custodial &amp; irreversible until unlock: SOL stays in your own Solana PDA (`owoda_safelock` on Devnet). Neither you nor Owoda can withdraw before the unlock timer expires.
-            </Text>
-
-            <Pressable
-              disabled={submitting || depositNgn <= 0}
-              onPress={() => void handleCreateVault()}
-              style={{
-                backgroundColor: palette.accent,
-                borderRadius: 14,
-                paddingVertical: 14,
-                alignItems: 'center',
-                justifyContent: 'center',
-                flexDirection: 'row',
-                gap: 8,
-              }}
-            >
-              {submitting ? <ActivityIndicator color="#FFFFFF" /> : null}
-              <Text style={{ fontSize: 14, fontWeight: '700', color: '#FFFFFF' }}>
-                {submitting ? 'Confirming on Solana...' : `Lock ${formatNgn(depositNgn)} in SafeLock`}
+              <Text style={{ fontSize: 11, color: palette.muted, lineHeight: 16 }}>
+                Non-custodial &amp; irreversible until unlock: SOL stays in your own Solana PDA (Owoda SafeLock on Devnet). Neither you nor Owoda can withdraw before the unlock timer expires.
               </Text>
-            </Pressable>
+
+              <Pressable
+                disabled={submitting || depositNgn <= 0}
+                onPress={() => void handleCreateVault()}
+                style={({ pressed }) => [
+                  {
+                    backgroundColor: palette.accent,
+                    borderRadius: 14,
+                    paddingVertical: 14,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexDirection: 'row',
+                    gap: 8,
+                  },
+                  pressed && PRESS_FEEDBACK,
+                ]}
+              >
+                {submitting ? <ActivityIndicator color="#FFFFFF" /> : null}
+                <Text style={{ fontSize: 14, fontWeight: '700', color: '#FFFFFF' }}>
+                  {submitting ? 'Confirming on Solana...' : `Lock ${formatNgn(depositNgn)} in SafeLock`}
+                </Text>
+              </Pressable>
+            </ScrollView>
           </View>
         </KeyboardAvoidingView>
       </Modal>
@@ -906,10 +962,21 @@ function SafeLockSubView() {
               backgroundColor: palette.surface,
               borderTopLeftRadius: 24,
               borderTopRightRadius: 24,
-              padding: 20,
+              paddingHorizontal: 20,
+              paddingTop: 12,
+              paddingBottom: Math.max(20, insets.bottom + 10),
               gap: 14,
             }}
           >
+            <View
+              style={{
+                alignSelf: 'center',
+                width: 36,
+                height: 4,
+                borderRadius: 2,
+                backgroundColor: palette.hairline,
+              }}
+            />
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <Text style={{ fontSize: 16, fontWeight: '800', color: palette.ink }}>
                 Top Up &ldquo;{topUpVault?.label}&rdquo;
@@ -975,6 +1042,7 @@ function TargetSaveSubView() {
   const { client, cluster } = useAppCluster()
   const { isDark } = useTheme()
   const palette = isDark ? OWODA_COLORS.dark : OWODA_COLORS.light
+  const insets = useSafeAreaInsets()
   const { toast } = useToast()
 
   const hideBalances = useHideBalances()
@@ -1147,14 +1215,17 @@ function TargetSaveSubView() {
       >
         {/* Target Save Summary Card */}
         <View
-          style={{
-            backgroundColor: palette.surface,
-            borderRadius: 22,
-            padding: 20,
-            gap: 14,
-            borderWidth: 1,
-            borderColor: palette.hairline,
-          }}
+          style={[
+            {
+              backgroundColor: palette.surface,
+              borderRadius: 22,
+              padding: 20,
+              gap: 14,
+              borderWidth: 1,
+              borderColor: palette.hairline,
+            },
+            cardElevation(isDark),
+          ]}
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <Text style={{ fontSize: 12, fontWeight: '700', color: palette.muted }}>
@@ -1355,169 +1426,214 @@ function TargetSaveSubView() {
           <Pressable style={{ flex: 1 }} onPress={() => setCreateOpen(false)} />
           <View
             style={{
+              maxHeight: '86%',
               backgroundColor: palette.surface,
               borderTopLeftRadius: 24,
               borderTopRightRadius: 24,
-              padding: 20,
-              gap: 14,
+              paddingTop: 12,
+              paddingBottom: Math.max(20, insets.bottom + 8),
             }}
           >
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <Text style={{ fontSize: 17, fontWeight: '800', color: palette.ink }}>
-                New Target Save Goal
-              </Text>
-              <Pressable onPress={() => setCreateOpen(false)} hitSlop={10}>
-                <Ionicons name="close" size={22} color={palette.muted} />
-              </Pressable>
-            </View>
+            <View
+              style={{
+                alignSelf: 'center',
+                width: 36,
+                height: 4,
+                borderRadius: 2,
+                backgroundColor: palette.hairline,
+                marginBottom: 12,
+              }}
+            />
+            <ScrollView
+              contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 8, gap: 14 }}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Text style={{ fontSize: 17, fontWeight: '800', color: palette.ink }}>
+                  New Target Save Goal
+                </Text>
+                <Pressable onPress={() => setCreateOpen(false)} hitSlop={10}>
+                  <Ionicons name="close" size={22} color={palette.muted} />
+                </Pressable>
+              </View>
 
-            <View style={{ gap: 6 }}>
-              <Text style={{ fontSize: 11, fontWeight: '600', color: palette.muted }}>Goal Name</Text>
-              <TextInput
-                value={goalName}
-                onChangeText={setGoalName}
-                maxLength={40}
-                placeholder="e.g. Emergency Fund, Rent, Business Stock"
-                placeholderTextColor={palette.muted}
-                style={{
-                  backgroundColor: palette.subtle,
-                  borderRadius: 12,
-                  paddingHorizontal: 13,
-                  paddingVertical: 10,
-                  fontSize: 14,
-                  color: palette.ink,
-                }}
-              />
-            </View>
-
-            <View style={{ gap: 6 }}>
-              <Text style={{ fontSize: 11, fontWeight: '600', color: palette.muted }}>Target Amount (₦)</Text>
-              <TextInput
-                value={targetNgnStr}
-                onChangeText={setTargetNgnStr}
-                keyboardType="numeric"
-                placeholder="500000"
-                placeholderTextColor={palette.muted}
-                style={[
-                  TABULAR_NUMS,
-                  {
+              <View style={{ gap: 6 }}>
+                <Text style={{ fontSize: 11, fontWeight: '600', color: palette.muted }}>Goal Name</Text>
+                <TextInput
+                  value={goalName}
+                  onChangeText={setGoalName}
+                  maxLength={40}
+                  placeholder="e.g. Emergency Fund, Rent, Business Stock"
+                  placeholderTextColor={palette.muted}
+                  style={{
                     backgroundColor: palette.subtle,
                     borderRadius: 12,
                     paddingHorizontal: 13,
                     paddingVertical: 10,
-                    fontSize: 18,
-                    fontWeight: '700',
+                    fontSize: 14,
                     color: palette.ink,
-                  },
-                ]}
-              />
-            </View>
+                  }}
+                />
+              </View>
 
-            <View style={{ gap: 7 }}>
-              <Text style={{ fontSize: 11, fontWeight: '600', color: palette.muted }}>Save In Asset</Text>
-              <View style={{ flexDirection: 'row', gap: 8 }}>
-                {availableTokens.map((sym) => {
-                  const active = effectiveSymbol === sym
-                  return (
+              <View style={{ gap: 6 }}>
+                <Text style={{ fontSize: 11, fontWeight: '600', color: palette.muted }}>Target Amount (₦)</Text>
+                <TextInput
+                  value={targetNgnStr}
+                  onChangeText={setTargetNgnStr}
+                  keyboardType="numeric"
+                  placeholder="500000"
+                  placeholderTextColor={palette.muted}
+                  style={[
+                    TABULAR_NUMS,
+                    {
+                      backgroundColor: palette.subtle,
+                      borderRadius: 12,
+                      paddingHorizontal: 13,
+                      paddingVertical: 10,
+                      fontSize: 18,
+                      fontWeight: '700',
+                      color: palette.ink,
+                    },
+                  ]}
+                />
+                <View style={{ flexDirection: 'row', gap: 7, marginTop: 2 }}>
+                  {TARGET_GOAL_PRESETS.map((amt) => (
                     <Pressable
-                      key={sym}
+                      key={amt}
                       onPress={() => {
                         void Haptics.selectionAsync()
-                        setSelectedSymbol(sym)
+                        setTargetNgnStr(String(amt))
                       }}
-                      style={{
-                        flex: 1,
-                        paddingVertical: 9,
-                        borderRadius: 12,
-                        alignItems: 'center',
-                        backgroundColor: active ? palette.ink : palette.subtle,
-                      }}
+                      style={({ pressed }) => [
+                        {
+                          flex: 1,
+                          backgroundColor: palette.subtle,
+                          borderRadius: 999,
+                          paddingVertical: 6,
+                          alignItems: 'center',
+                        },
+                        pressed && PRESS_FEEDBACK,
+                      ]}
                     >
-                      <Text
-                        style={{
-                          fontSize: 12,
-                          fontWeight: '700',
-                          color: active ? palette.surface : palette.ink,
-                        }}
-                      >
-                        {sym}
+                      <Text style={[TABULAR_NUMS, { fontSize: 11, fontWeight: '600', color: palette.ink }]}>
+                        {amt >= 1_000_000 ? '₦1M' : `₦${amt / 1000}k`}
                       </Text>
                     </Pressable>
-                  )
-                })}
+                  ))}
+                </View>
               </View>
-            </View>
 
-            <View style={{ gap: 7 }}>
-              <Text style={{ fontSize: 11, fontWeight: '600', color: palette.muted }}>
-                Weekly Top-Up Reminder (Optional)
-              </Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
-                <Pressable
-                  onPress={() => setReminderDay(null)}
-                  style={{
-                    backgroundColor: reminderDay === null ? palette.ink : palette.subtle,
-                    paddingHorizontal: 11,
-                    paddingVertical: 6,
-                    borderRadius: 999,
-                  }}
-                >
-                  <Text
+              <View style={{ gap: 7 }}>
+                <Text style={{ fontSize: 11, fontWeight: '600', color: palette.muted }}>Save In Asset</Text>
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  {availableTokens.map((sym) => {
+                    const active = effectiveSymbol === sym
+                    return (
+                      <Pressable
+                        key={sym}
+                        onPress={() => {
+                          void Haptics.selectionAsync()
+                          setSelectedSymbol(sym)
+                        }}
+                        style={{
+                          flex: 1,
+                          paddingVertical: 9,
+                          borderRadius: 12,
+                          alignItems: 'center',
+                          backgroundColor: active ? palette.ink : palette.subtle,
+                        }}
+                      >
+                        <Text
+                          style={{
+                            fontSize: 12,
+                            fontWeight: '700',
+                            color: active ? palette.surface : palette.ink,
+                          }}
+                        >
+                          {sym}
+                        </Text>
+                      </Pressable>
+                    )
+                  })}
+                </View>
+              </View>
+
+              <View style={{ gap: 7 }}>
+                <Text style={{ fontSize: 11, fontWeight: '600', color: palette.muted }}>
+                  Weekly Top-Up Reminder (Optional)
+                </Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+                  <Pressable
+                    onPress={() => setReminderDay(null)}
                     style={{
-                      fontSize: 11,
-                      fontWeight: '700',
-                      color: reminderDay === null ? palette.surface : palette.muted,
+                      backgroundColor: reminderDay === null ? palette.ink : palette.subtle,
+                      paddingHorizontal: 11,
+                      paddingVertical: 6,
+                      borderRadius: 999,
                     }}
                   >
-                    Off
-                  </Text>
-                </Pressable>
-                {WEEKDAYS.map((day, idx) => {
-                  const active = reminderDay === idx
-                  return (
-                    <Pressable
-                      key={day}
-                      onPress={() => setReminderDay(idx)}
+                    <Text
                       style={{
-                        backgroundColor: active ? palette.accent : palette.subtle,
-                        paddingHorizontal: 11,
-                        paddingVertical: 6,
-                        borderRadius: 999,
+                        fontSize: 11,
+                        fontWeight: '700',
+                        color: reminderDay === null ? palette.surface : palette.muted,
                       }}
                     >
-                      <Text
+                      Off
+                    </Text>
+                  </Pressable>
+                  {WEEKDAYS.map((day, idx) => {
+                    const active = reminderDay === idx
+                    return (
+                      <Pressable
+                        key={day}
+                        onPress={() => setReminderDay(idx)}
                         style={{
-                          fontSize: 11,
-                          fontWeight: '700',
-                          color: active ? '#FFFFFF' : palette.ink,
+                          backgroundColor: active ? palette.accent : palette.subtle,
+                          paddingHorizontal: 11,
+                          paddingVertical: 6,
+                          borderRadius: 999,
                         }}
                       >
-                        {day}
-                      </Text>
-                    </Pressable>
-                  )
-                })}
-              </ScrollView>
-            </View>
+                        <Text
+                          style={{
+                            fontSize: 11,
+                            fontWeight: '700',
+                            color: active ? '#FFFFFF' : palette.ink,
+                          }}
+                        >
+                          {day}
+                        </Text>
+                      </Pressable>
+                    )
+                  })}
+                </ScrollView>
+              </View>
 
-            <Pressable
-              disabled={createPot.isPending}
-              onPress={() => void handleCreatePot()}
-              style={{
-                backgroundColor: palette.accent,
-                borderRadius: 14,
-                paddingVertical: 14,
-                alignItems: 'center',
-                justifyContent: 'center',
-                flexDirection: 'row',
-                gap: 8,
-              }}
-            >
-              {createPot.isPending ? <ActivityIndicator color="#FFFFFF" /> : null}
-              <Text style={{ fontSize: 14, fontWeight: '700', color: '#FFFFFF' }}>
-                {createPot.isPending ? 'Creating Goal...' : 'Create Target Save Goal'}
-              </Text>
-            </Pressable>
+              <Pressable
+                disabled={createPot.isPending}
+                onPress={() => void handleCreatePot()}
+                style={({ pressed }) => [
+                  {
+                    backgroundColor: palette.accent,
+                    borderRadius: 14,
+                    paddingVertical: 14,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexDirection: 'row',
+                    gap: 8,
+                  },
+                  pressed && PRESS_FEEDBACK,
+                ]}
+              >
+                {createPot.isPending ? <ActivityIndicator color="#FFFFFF" /> : null}
+                <Text style={{ fontSize: 14, fontWeight: '700', color: '#FFFFFF' }}>
+                  {createPot.isPending ? 'Creating Goal...' : 'Create Target Save Goal'}
+                </Text>
+              </Pressable>
+            </ScrollView>
           </View>
         </KeyboardAvoidingView>
       </Modal>
@@ -1539,10 +1655,21 @@ function TargetSaveSubView() {
               backgroundColor: palette.surface,
               borderTopLeftRadius: 24,
               borderTopRightRadius: 24,
-              padding: 20,
+              paddingHorizontal: 20,
+              paddingTop: 12,
+              paddingBottom: Math.max(20, insets.bottom + 10),
               gap: 14,
             }}
           >
+            <View
+              style={{
+                alignSelf: 'center',
+                width: 36,
+                height: 4,
+                borderRadius: 2,
+                backgroundColor: palette.hairline,
+              }}
+            />
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <Text style={{ fontSize: 16, fontWeight: '800', color: palette.ink }}>
                 Top Up &ldquo;{topUpPot?.name}&rdquo;

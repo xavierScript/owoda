@@ -1,7 +1,23 @@
-import type { TextStyle } from 'react-native'
+import type { TextStyle, ViewStyle } from 'react-native'
 
 export const TABULAR_NUMS: TextStyle = {
   fontVariant: ['tabular-nums'],
+}
+
+export const PRESS_FEEDBACK: ViewStyle = {
+  opacity: 0.82,
+  transform: [{ scale: 0.985 }],
+}
+
+export function cardElevation(isDark: boolean): ViewStyle {
+  if (isDark) return {}
+  return {
+    shadowColor: '#0C120E',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.05,
+    shadowRadius: 14,
+    elevation: 2,
+  }
 }
 
 export const OWODA_COLORS = {

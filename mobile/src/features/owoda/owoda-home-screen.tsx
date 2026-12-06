@@ -12,11 +12,13 @@ import { WalletUiConnectButton } from '@/features/wallet/ui/wallet-ui-connect-bu
 import { ellipsify } from '@/features/wallet/util/ellipsify'
 import {
   setDemoMainnetPreview,
+  setSoundboxEnabled,
   toggleHideBalances,
   useBusinessInfo,
   useDemoMainnetPreview,
   useHideBalances,
   useOwodaMode,
+  useSoundboxEnabled,
 } from './data-access/owoda-store'
 import {
   clusterIdToMode,
@@ -33,7 +35,7 @@ import { CoinGeckoAttribution } from './ui/coingecko-attribution'
 import { ModeTogglePill } from './ui/mode-toggle-pill'
 import { NairaAmount } from './ui/naira-amount'
 import { NairaConverterModal } from './ui/naira-converter-modal'
-import { OWODA_COLORS, TABULAR_NUMS } from './ui/owoda-tokens'
+import { OWODA_COLORS, PRESS_FEEDBACK, TABULAR_NUMS, cardElevation } from './ui/owoda-tokens'
 import { SkeletonBox, SkeletonListRows } from './ui/skeleton'
 import { TokenAvatar } from './ui/token-avatar'
 import { shareMerchantStatementCsv } from './util/export-merchant-csv'
@@ -51,6 +53,7 @@ export function OwodaHomeScreen() {
   const mode = useOwodaMode()
   const demoPreview = useDemoMainnetPreview()
   const hideBalances = useHideBalances()
+  const soundboxEnabled = useSoundboxEnabled()
   const { businessName } = useBusinessInfo()
   const clusterMode = clusterIdToMode(cluster.id)
 
@@ -291,12 +294,15 @@ export function OwodaHomeScreen() {
                   void Haptics.selectionAsync()
                   setDemoMainnetPreview(!demoPreview)
                 }}
-                style={{
-                  backgroundColor: demoPreview ? palette.accentSoft : palette.subtle,
-                  borderRadius: 999,
-                  paddingHorizontal: 11,
-                  paddingVertical: 6,
-                }}
+                style={({ pressed }) => [
+                  {
+                    backgroundColor: demoPreview ? palette.accentSoft : palette.subtle,
+                    borderRadius: 999,
+                    paddingHorizontal: 11,
+                    paddingVertical: 6,
+                  },
+                  pressed && PRESS_FEEDBACK,
+                ]}
               >
                 <Text
                   style={{
@@ -305,7 +311,7 @@ export function OwodaHomeScreen() {
                     color: demoPreview ? palette.accent : palette.muted,
                   }}
                 >
-                  {demoPreview ? 'Mainnet Preview' : 'Switch to Mainnet Preview'}
+                  {demoPreview ? 'Mainnet Preview' : 'Preview Mainnet'}
                 </Text>
               </Pressable>
             </View>
@@ -345,17 +351,21 @@ export function OwodaHomeScreen() {
                 void Haptics.selectionAsync()
                 router.push('/save')
               }}
-              style={{
-                backgroundColor: palette.surface,
-                borderRadius: 18,
-                padding: 15,
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: 12,
-                borderWidth: 1,
-                borderColor: palette.hairline,
-              }}
+              style={({ pressed }) => [
+                {
+                  backgroundColor: isDark ? '#10221A' : '#EDF6F1',
+                  borderRadius: 18,
+                  padding: 15,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 12,
+                  borderWidth: 1,
+                  borderColor: isDark ? '#1D3C2E' : '#C5E1D3',
+                },
+                cardElevation(isDark),
+                pressed && PRESS_FEEDBACK,
+              ]}
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 }}>
                 <View
@@ -363,27 +373,41 @@ export function OwodaHomeScreen() {
                     width: 40,
                     height: 40,
                     borderRadius: 12,
-                    backgroundColor: palette.accentSoft,
+                    backgroundColor: palette.accent,
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}
                 >
-                  <Ionicons name="lock-closed-outline" size={19} color={palette.accent} />
+                  <Ionicons name="lock-closed" size={18} color="#FFFFFF" />
                 </View>
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={{ fontSize: 14, fontWeight: '700', color: palette.ink }}>
-                    Owoda Save
-                  </Text>
+                <View style={{ flex: 1, gap: 3 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+                    <Text style={{ fontSize: 14, fontWeight: '800', color: palette.ink }}>
+                      Owoda Save
+                    </Text>
+                    <View
+                      style={{
+                        backgroundColor: isDark ? '#1B3A2C' : '#FFFFFF',
+                        paddingHorizontal: 7,
+                        paddingVertical: 2,
+                        borderRadius: 999,
+                      }}
+                    >
+                      <Text style={{ fontSize: 9, fontWeight: '700', color: palette.accent }}>
+                        SafeLock · Target
+                      </Text>
+                    </View>
+                  </View>
                   <Text style={{ fontSize: 12, color: palette.muted }} numberOfLines={1}>
                     {(savingsQuery.data?.summary.potCount ?? 0) > 0
                       ? hideBalances
-                        ? `₦ ••••• across ${savingsQuery.data!.summary.potCount} goal(s) · SafeLock`
-                        : `${formatNgn(savingsQuery.data!.summary.totalCurrentValueNgn)} saved · SafeLock & Target Save`
-                      : 'SafeLock on-chain vaults & Target Save goals'}
+                        ? `₦ ••••• across ${savingsQuery.data!.summary.potCount} goal(s)`
+                        : `${formatNgn(savingsQuery.data!.summary.totalCurrentValueNgn)} saved in Target Save`
+                      : 'Lock SOL on-chain or save toward Naira goals'}
                   </Text>
                 </View>
               </View>
-              <Ionicons name="chevron-forward" size={18} color={palette.muted} />
+              <Ionicons name="chevron-forward" size={18} color={palette.accent} />
             </Pressable>
           </View>
 
@@ -522,36 +546,68 @@ export function OwodaHomeScreen() {
       {account && mode === 'MERCHANT' ? (
         <>
           <View
-            style={{
-              backgroundColor: terminal.surface,
-              borderRadius: 22,
-              padding: 20,
-              gap: 18,
-            }}
+            style={[
+              {
+                backgroundColor: terminal.surface,
+                borderRadius: 22,
+                padding: 20,
+                gap: 18,
+              },
+              cardElevation(isDark),
+            ]}
           >
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, flex: 1 }}>
                 <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: terminal.accent }} />
-                <Text style={{ fontSize: 12, fontWeight: '600', color: terminal.muted }}>
+                <Text style={{ fontSize: 12, fontWeight: '600', color: terminal.muted }} numberOfLines={1}>
                   {profileQuery.data?.profile.businessName || 'Owoda POS Register'}
                 </Text>
               </View>
-              {sgtVerified ? (
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 4,
-                    backgroundColor: terminal.surfaceElevated,
-                    paddingHorizontal: 8,
-                    paddingVertical: 3,
-                    borderRadius: 999,
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Pressable
+                  onPress={() => {
+                    void Haptics.selectionAsync()
+                    setSoundboxEnabled(!soundboxEnabled)
                   }}
+                  style={({ pressed }) => [
+                    {
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 4,
+                      backgroundColor: terminal.surfaceElevated,
+                      paddingHorizontal: 8,
+                      paddingVertical: 4,
+                      borderRadius: 999,
+                    },
+                    pressed && PRESS_FEEDBACK,
+                  ]}
                 >
-                  <Ionicons name="shield-checkmark" size={11} color={terminal.accent} />
-                  <Text style={{ fontSize: 10, fontWeight: '700', color: terminal.ink }}>Seeker POS</Text>
-                </View>
-              ) : null}
+                  <Ionicons
+                    name={soundboxEnabled ? 'volume-high-outline' : 'volume-mute-outline'}
+                    size={12}
+                    color={soundboxEnabled ? terminal.accent : terminal.muted}
+                  />
+                  <Text style={{ fontSize: 10, fontWeight: '700', color: soundboxEnabled ? terminal.ink : terminal.muted }}>
+                    {soundboxEnabled ? 'SoundBox' : 'Muted'}
+                  </Text>
+                </Pressable>
+                {sgtVerified ? (
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 4,
+                      backgroundColor: terminal.surfaceElevated,
+                      paddingHorizontal: 8,
+                      paddingVertical: 4,
+                      borderRadius: 999,
+                    }}
+                  >
+                    <Ionicons name="shield-checkmark" size={11} color={terminal.accent} />
+                    <Text style={{ fontSize: 10, fontWeight: '700', color: terminal.ink }}>Seeker POS</Text>
+                  </View>
+                ) : null}
+              </View>
             </View>
 
             {merchantQuery.isLoading ? (
@@ -656,15 +712,18 @@ export function OwodaHomeScreen() {
 
             <Pressable
               onPress={() => router.push('/pay')}
-              style={{
-                backgroundColor: OWODA_COLORS.dark.accent,
-                borderRadius: 14,
-                paddingVertical: 14,
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 8,
-              }}
+              style={({ pressed }) => [
+                {
+                  backgroundColor: OWODA_COLORS.dark.accent,
+                  borderRadius: 14,
+                  paddingVertical: 14,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 8,
+                },
+                pressed && PRESS_FEEDBACK,
+              ]}
             >
               <Ionicons name="add" size={18} color="#FFFFFF" />
               <Text style={{ fontSize: 14, fontWeight: '700', color: '#FFFFFF' }}>
@@ -931,17 +990,20 @@ function QuickActionButton({
         void Haptics.selectionAsync()
         onPress()
       }}
-      style={{
-        flex: 1,
-        backgroundColor: primary ? palette.accent : palette.surface,
-        borderWidth: primary ? 0 : 1,
-        borderColor: palette.hairline,
-        borderRadius: 14,
-        paddingVertical: 12,
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 4,
-      }}
+      style={({ pressed }) => [
+        {
+          flex: 1,
+          backgroundColor: primary ? palette.accent : palette.surface,
+          borderWidth: primary ? 0 : 1,
+          borderColor: palette.hairline,
+          borderRadius: 14,
+          paddingVertical: 12,
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 4,
+        },
+        pressed && PRESS_FEEDBACK,
+      ]}
     >
       <Ionicons name={icon} size={18} color={primary ? '#FFFFFF' : palette.ink} />
       <Text

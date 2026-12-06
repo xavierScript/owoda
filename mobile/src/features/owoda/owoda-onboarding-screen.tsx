@@ -17,7 +17,7 @@ import {
 } from './data-access/owoda-store'
 import { CoinGeckoAttribution } from './ui/coingecko-attribution'
 import { NairaAmount } from './ui/naira-amount'
-import { OWODA_COLORS, TABULAR_NUMS } from './ui/owoda-tokens'
+import { OWODA_COLORS, PRESS_FEEDBACK, TABULAR_NUMS } from './ui/owoda-tokens'
 
 const TOTAL_STEPS = 4
 
@@ -225,7 +225,7 @@ export function OwodaOnboardingScreen() {
                   selected={selectedRole === 'BUYER'}
                   icon="wallet-outline"
                   title="Personal Spending (Buyer)"
-                  desc="Track balances in ₦, send to .skr names, scan merchant QR codes, and set Price Watch alerts."
+                  desc="Track balances in ₦, save in SafeLock or Target Save, split bills, send to .skr names, and scan QR codes."
                   palette={palette}
                   onPress={() => {
                     void Haptics.selectionAsync()
@@ -236,7 +236,7 @@ export function OwodaOnboardingScreen() {
                   selected={selectedRole === 'MERCHANT'}
                   icon="storefront-outline"
                   title="Accept Payments (Merchant POS)"
-                  desc="Key in Naira invoices on a counter keypad, verify Solana payments automatically, and track sales."
+                  desc="Key in Naira invoices on a counter keypad, hear SoundBox voice alerts on settlement, and export CSV statements."
                   palette={palette}
                   onPress={() => {
                     void Haptics.selectionAsync()
@@ -357,12 +357,15 @@ export function OwodaOnboardingScreen() {
           {step < TOTAL_STEPS - 1 ? (
             <Pressable
               onPress={handleNext}
-              style={{
-                backgroundColor: palette.accent,
-                borderRadius: 16,
-                paddingVertical: 16,
-                alignItems: 'center',
-              }}
+              style={({ pressed }) => [
+                {
+                  backgroundColor: palette.accent,
+                  borderRadius: 16,
+                  paddingVertical: 16,
+                  alignItems: 'center',
+                },
+                pressed && PRESS_FEEDBACK,
+              ]}
             >
               <Text style={{ fontSize: 15, fontWeight: '700', color: '#FFFFFF' }}>
                 Continue
@@ -419,16 +422,19 @@ function RoleChoiceCard({
   return (
     <Pressable
       onPress={onPress}
-      style={{
-        backgroundColor: palette.surface,
-        borderRadius: 18,
-        padding: 16,
-        borderWidth: selected ? 1.5 : 1,
-        borderColor: selected ? palette.accent : palette.hairline,
-        flexDirection: 'row',
-        gap: 12,
-        alignItems: 'flex-start',
-      }}
+      style={({ pressed }) => [
+        {
+          backgroundColor: palette.surface,
+          borderRadius: 18,
+          padding: 16,
+          borderWidth: selected ? 1.5 : 1,
+          borderColor: selected ? palette.accent : palette.hairline,
+          flexDirection: 'row',
+          gap: 12,
+          alignItems: 'flex-start',
+        },
+        pressed && PRESS_FEEDBACK,
+      ]}
     >
       <View
         style={{

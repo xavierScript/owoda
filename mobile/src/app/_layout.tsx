@@ -2,6 +2,7 @@ import '../global.css'
 
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { Tabs } from 'expo-router/js-tabs'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { AppProviders } from '@/features/core/data-access/app-providers'
 import { useHasCompletedOnboarding, useOwodaMode } from '@/features/owoda/data-access/owoda-store'
 import { OwodaOnboardingScreen } from '@/features/owoda/owoda-onboarding-screen'
@@ -28,6 +29,8 @@ function RootGate() {
 function AppTabs() {
   const { backgroundColor, hairlineColor, mutedColor, surfaceColor, tintColor } = useTheme()
   const mode = useOwodaMode()
+  const insets = useSafeAreaInsets()
+  const bottomPad = Math.max(8, insets.bottom)
 
   return (
     <Tabs
@@ -45,9 +48,9 @@ function AppTabs() {
           backgroundColor: surfaceColor,
           borderTopColor: hairlineColor,
           borderTopWidth: 1,
-          height: 60,
-          paddingBottom: 6,
-          paddingTop: 4,
+          height: 58 + bottomPad,
+          paddingBottom: bottomPad,
+          paddingTop: 6,
         },
       }}
     >

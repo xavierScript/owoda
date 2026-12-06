@@ -18,6 +18,7 @@ import {
   TextInput,
   View,
 } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useTheme } from '@/features/shell/data-access/use-theme'
 import type { PriceAlertRecord } from './data-access/owoda-api'
@@ -34,7 +35,7 @@ import {
 import { CoinGeckoAttribution } from './ui/coingecko-attribution'
 import { FxShieldCard } from './ui/fx-shield-card'
 import { NairaAmount } from './ui/naira-amount'
-import { OWODA_COLORS, TABULAR_NUMS } from './ui/owoda-tokens'
+import { OWODA_COLORS, PRESS_FEEDBACK, TABULAR_NUMS } from './ui/owoda-tokens'
 import { SkeletonListRows } from './ui/skeleton'
 import { TokenAvatar } from './ui/token-avatar'
 import { formatNgn, formatPct } from './util/format-ngn'
@@ -474,6 +475,7 @@ function PriceWatchSubView() {
   const { account } = useMobileWallet()
   const { isDark } = useTheme()
   const palette = isDark ? OWODA_COLORS.dark : OWODA_COLORS.light
+  const insets = useSafeAreaInsets()
   const { toast } = useToast()
 
   const address = account?.address?.toString()
@@ -779,13 +781,29 @@ function PriceWatchSubView() {
           <Pressable style={{ flex: 1 }} onPress={() => setSheetOpen(false)} />
           <View
             style={{
+              maxHeight: '86%',
               backgroundColor: palette.surface,
               borderTopLeftRadius: 24,
               borderTopRightRadius: 24,
-              padding: 20,
-              gap: 16,
+              paddingTop: 12,
+              paddingBottom: Math.max(20, insets.bottom + 8),
             }}
           >
+            <View
+              style={{
+                alignSelf: 'center',
+                width: 36,
+                height: 4,
+                borderRadius: 2,
+                backgroundColor: palette.hairline,
+                marginBottom: 12,
+              }}
+            />
+            <ScrollView
+              contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 8, gap: 16 }}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+            >
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <Text style={{ fontSize: 17, fontWeight: '800', color: palette.ink }}>
                 New Price Watch Rule
@@ -941,12 +959,15 @@ function PriceWatchSubView() {
             <Pressable
               disabled={createAlert.isPending}
               onPress={() => void handleCreate()}
-              style={{
-                backgroundColor: palette.accent,
-                borderRadius: 14,
-                paddingVertical: 15,
-                alignItems: 'center',
-              }}
+              style={({ pressed }) => [
+                {
+                  backgroundColor: palette.accent,
+                  borderRadius: 14,
+                  paddingVertical: 15,
+                  alignItems: 'center',
+                },
+                pressed && PRESS_FEEDBACK,
+              ]}
             >
               {createAlert.isPending ? (
                 <ActivityIndicator color="#FFFFFF" />
@@ -956,6 +977,7 @@ function PriceWatchSubView() {
                 </Text>
               )}
             </Pressable>
+            </ScrollView>
           </View>
         </KeyboardAvoidingView>
       </Modal>
