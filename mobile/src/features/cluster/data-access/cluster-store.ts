@@ -56,16 +56,17 @@ export const DEFAULT_CLUSTERS = [
   {
     id: 'solana:mainnet' as SolanaClusterId,
     label: 'Mainnet',
-    url: 'https://api.mainnet-beta.solana.com',
+    url: '',
   },
 ] as const satisfies readonly Omit<AppCluster, 'isEnabled'>[]
 
 function createAppCluster(cluster: Omit<AppCluster, 'isEnabled'>): AppCluster {
-  const url = cluster.url.trim()
+  const isMainnetLocked = cluster.id === 'solana:mainnet'
+  const url = isMainnetLocked ? '' : cluster.url.trim()
 
   return {
     ...cluster,
-    isEnabled: url.length > 0,
+    isEnabled: !isMainnetLocked && url.length > 0,
     url,
   }
 }
@@ -183,6 +184,9 @@ export function createClusterStore(context: ClusterStoreContext) {
   }
 
   function setCluster(clusterId: SolanaClusterId) {
+    if (clusterId === 'solana:mainnet') {
+      throw new Error('Mainnet switching is disabled in this Devnet build.')
+    }
     const state = getState()
 
     if (!findEnabledCluster(state.clusters, clusterId)) {
@@ -193,6 +197,9 @@ export function createClusterStore(context: ClusterStoreContext) {
   }
 
   function updateClusterUrl(clusterId: SolanaClusterId, url: string) {
+    if (clusterId === 'solana:mainnet') {
+      throw new Error('Mainnet is disabled in this Devnet build.')
+    }
     const state = getState()
     const clusters = state.clusters.map((cluster) =>
       cluster.id === clusterId ? createAppCluster({ ...cluster, url }) : cluster,

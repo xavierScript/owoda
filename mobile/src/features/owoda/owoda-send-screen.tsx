@@ -144,7 +144,7 @@ export function OwodaSendScreen() {
     if (!activeMint) {
       toast.show({
         label: 'Token unavailable on Devnet',
-        description: `Switch to SOL or USDC on Devnet, or switch cluster to Mainnet for ${tokenRate.symbol}.`,
+        description: `${tokenRate.symbol} is unavailable on Devnet. Choose SOL or USDC for Devnet transfers.`,
         variant: 'warning',
         placement: 'bottom',
       })

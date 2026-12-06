@@ -182,7 +182,7 @@ export function OwodaHomeScreen() {
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Text style={{ fontSize: 12, fontWeight: '600', color: palette.muted }}>
-                  {demoPreview ? 'Mainnet Preview Balance' : 'Total Balance (NGN)'}
+                  {demoPreview ? 'Demo Portfolio (NGN)' : 'Total Balance (NGN)'}
                 </Text>
                 <Pressable
                   hitSlop={10}
@@ -311,7 +311,7 @@ export function OwodaHomeScreen() {
                     color: demoPreview ? palette.accent : palette.muted,
                   }}
                 >
-                  {demoPreview ? 'Mainnet Preview' : 'Preview Mainnet'}
+                  {demoPreview ? 'Demo Portfolio On' : 'Demo Portfolio'}
                 </Text>
               </Pressable>
             </View>
@@ -484,7 +484,7 @@ export function OwodaHomeScreen() {
                 }}
               >
                 <Text style={{ fontSize: 13, color: palette.muted, lineHeight: 19 }}>
-                  No token balances on {portfolioQuery.data?.cluster}. Tap &ldquo;Switch to Mainnet Preview&rdquo; above to inspect live CoinGecko Solana balances and PnL.
+                  No token balances on {portfolioQuery.data?.cluster}. Tap &ldquo;Demo Portfolio&rdquo; above to inspect live CoinGecko Solana balances and PnL.
                 </Text>
               </View>
             ) : (

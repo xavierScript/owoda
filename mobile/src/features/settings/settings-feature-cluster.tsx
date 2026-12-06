@@ -46,53 +46,59 @@ export function SettingsFeatureCluster() {
               <Card.Title className="text-xl font-bold">{selectedCluster.label} URL</Card.Title>
             </View>
             <Card.Description className="leading-relaxed">
-              Leave the URL empty to keep this cluster visible but disabled.
+              {selectedCluster.id === 'solana:mainnet'
+                ? 'Mainnet is disabled in this Devnet release. All payments, SafeLock vaults, and POS settlements run safely on Solana Devnet.'
+                : 'Leave the URL empty to keep this cluster visible but disabled.'}
             </Card.Description>
           </Card.Body>
-          <Input
-            autoCapitalize="none"
-            autoCorrect={false}
-            keyboardType="url"
-            onChangeText={(value) => {
-              setDraftUrls((current) => ({
-                ...current,
-                [selectedCluster.id]: value,
-              }))
-            }}
-            placeholder="RPC URL"
-            value={url}
-          />
-          {status ? <Text className="text-sm text-neutral-600 dark:text-neutral-300">{status}</Text> : null}
-          <View className="gap-3">
-            <Button
-              variant="outline"
-              onPress={() => {
-                try {
-                  updateClusterUrl(selectedCluster.id, url)
-                  setDraftUrls((current) => {
-                    const next = { ...current }
-                    delete next[selectedCluster.id]
-                    return next
-                  })
-                  setStatus(`${selectedCluster.label} URL updated.`)
-                } catch (error) {
-                  setStatus(error instanceof Error ? error.message : 'Unable to update cluster URL.')
-                }
-              }}
-            >
-              Update URL
-            </Button>
-            <Button
-              variant="ghost"
-              onPress={() => {
-                resetClusters()
-                setDraftUrls({})
-                setStatus('Cluster settings reset to default.')
-              }}
-            >
-              Reset to Default
-            </Button>
-          </View>
+          {selectedCluster.id !== 'solana:mainnet' ? (
+            <>
+              <Input
+                autoCapitalize="none"
+                autoCorrect={false}
+                keyboardType="url"
+                onChangeText={(value) => {
+                  setDraftUrls((current) => ({
+                    ...current,
+                    [selectedCluster.id]: value,
+                  }))
+                }}
+                placeholder="RPC URL"
+                value={url}
+              />
+              {status ? <Text className="text-sm text-neutral-600 dark:text-neutral-300">{status}</Text> : null}
+              <View className="gap-3">
+                <Button
+                  variant="outline"
+                  onPress={() => {
+                    try {
+                      updateClusterUrl(selectedCluster.id, url)
+                      setDraftUrls((current) => {
+                        const next = { ...current }
+                        delete next[selectedCluster.id]
+                        return next
+                      })
+                      setStatus(`${selectedCluster.label} URL updated.`)
+                    } catch (error) {
+                      setStatus(error instanceof Error ? error.message : 'Unable to update cluster URL.')
+                    }
+                  }}
+                >
+                  Update URL
+                </Button>
+                <Button
+                  variant="ghost"
+                  onPress={() => {
+                    resetClusters()
+                    setDraftUrls({})
+                    setStatus('Cluster settings reset to default.')
+                  }}
+                >
+                  Reset to Default
+                </Button>
+              </View>
+            </>
+          ) : null}
         </Card>
       ) : null}
     </ShellUiPage>
