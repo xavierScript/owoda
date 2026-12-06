@@ -4,16 +4,17 @@ import { useState } from 'react'
 
 const ITEMS = [
   { label: 'Naira-first balances', tag: 'NGN' },
-  { label: 'Send ₦ to .skr names', tag: 'P2P' },
+  { label: 'Owoda Save · SafeLock PDA', tag: 'On-Chain' },
+  { label: 'Target Save crypto goals', tag: 'Save' },
+  { label: 'Owoda SoundBox voice alerts', tag: 'POS' },
+  { label: 'Naira FX Shield (30D / 90D / 1Y)', tag: 'CoinGecko' },
+  { label: 'Split Bill & Request ₦', tag: 'P2P' },
+  { label: 'Saved Beneficiaries & .skr', tag: null },
+  { label: 'Balance Privacy eye toggle', tag: null },
+  { label: 'Merchant CSV statements', tag: null },
   { label: 'Tokenized Stocks & Gold', tag: 'RWA' },
-  { label: 'Solana Pay QR checkout', tag: null },
   { label: 'CoinGecko Safety Guard', tag: '51M+ tokens' },
-  { label: 'Top 10 Holders & Trade Tape', tag: null },
-  { label: 'Merchant POS keypad', tag: null },
-  { label: 'Price Watch push alerts', tag: null },
-  { label: 'Unified ₦ Activity & Calc', tag: null },
   { label: 'Seeker Genesis Token', tag: 'SGT' },
-  { label: 'Devnet & Mainnet MWA', tag: null },
 ]
 
 export function FeatureMarquee() {

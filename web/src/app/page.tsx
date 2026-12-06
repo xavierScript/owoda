@@ -24,9 +24,9 @@ export default function HomePage() {
 
             <p className="max-w-xl text-[15px] leading-7 text-[#59645D] sm:text-[17px] sm:leading-[1.65]">
               Owoda is a native Android app built for Nigeria. Price your Solana portfolio and
-              tokenized stocks &amp; gold in Naira, send ₦ directly to .skr names, audit whale
-              holders and trade pressure before spending, and accept counter QR payments without
-              crypto guesswork.
+              tokenized stocks &amp; gold in Naira, save in non-custodial on-chain SafeLock vaults
+              and Target Save goals, split bills or send ₦ to .skr names, and run a voice-announced
+              SoundBox POS without crypto guesswork.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -161,7 +161,8 @@ export default function HomePage() {
               </h3>
               <p className="max-w-md text-[14px] leading-6 text-[#5B5043]">
                 Enter an invoice in Naira on a built-in POS keypad. Accept USDC, SOL, or SKR with
-                automatic on-chain verification and receipt-time vs. live Naira holding accounting.
+                automatic on-chain verification, spoken Owoda SoundBox voice alerts, and 1-tap CSV
+                statement export.
               </p>
             </div>
 
@@ -214,32 +215,32 @@ export default function HomePage() {
       {/* 4-Column Illustrated Everyday Feature Grid */}
       <section id="everyday" className="mx-auto max-w-7xl px-6 py-12 sm:px-10 lg:px-14">
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {/* Card 1: Send in ₦ to .skr */}
+          {/* Card 1: Owoda Save (SafeLock & Target Save) */}
           <div className="flex flex-col justify-between">
             <div>
               <div className="flex h-40 flex-col justify-center gap-2 rounded-2xl bg-[#E3EAE5] px-5">
                 <div className="self-end rounded-xl bg-white px-3.5 py-2 text-xs text-[#141A16] shadow-xs">
-                  Send ₦10,000 to tola.skr
+                  SafeLock · House Rent (90d)
                 </div>
                 <div className="self-start rounded-xl bg-white px-3.5 py-2 text-xs font-medium text-[#0E5E45] shadow-xs">
-                  ✓ Resolved live · Confirmed
+                  ✓ On-chain PDA · Self-custody
                 </div>
               </div>
               <h3 className="mt-4 text-[17px] font-semibold tracking-tight text-[#141A16]">
-                Send ₦ to anyone.
+                Save in crypto, track in ₦.
               </h3>
               <p className="mt-1.5 text-[13px] leading-6 text-[#59645D]">
-                Transfer SOL, USDC, or SKR by Naira amount to any .skr name or wallet address with a
-                shareable receipt.
+                Lock SOL in non-custodial Anchor SafeLock vaults or build flexible Target Save goals
+                with weekly reminders and live FX tracking.
               </p>
             </div>
             <div className="mt-5 flex items-center justify-between border-t border-[#E8EAE4] pt-3.5 text-xs font-medium text-[#0E5E45]">
-              <span>P2P transfers &amp; Activity</span>
+              <span>SafeLock PDA &amp; Target Save</span>
               <span>→</span>
             </div>
           </div>
 
-          {/* Card 2: Tokenized Stocks & Gold (RWA) */}
+          {/* Card 2: FX Shield & Tokenized Stocks/Gold */}
           <div className="flex flex-col justify-between">
             <div>
               <div className="flex h-40 items-center justify-center gap-3 rounded-2xl bg-[#EDE1D1] px-5">
@@ -252,15 +253,15 @@ export default function HomePage() {
                 </span>
               </div>
               <h3 className="mt-4 text-[17px] font-semibold tracking-tight text-[#141A16]">
-                Stocks &amp; Gold in ₦.
+                FX Shield, Stocks &amp; Gold.
               </h3>
               <p className="mt-1.5 text-[13px] leading-6 text-[#59645D]">
-                Track tokenized US stocks, ETFs, and Gold priced live in Naira via CoinGecko RWA
-                markets and the Quick ₦ Converter.
+                Compare 30D, 90D, and 1Y historical NGN data for USDC, Gold (XAUT), and SOL, plus
+                browse tokenized US stocks and ETFs in ₦.
               </p>
             </div>
             <div className="mt-5 flex items-center justify-between border-t border-[#E8EAE4] pt-3.5 text-xs font-medium text-[#0E5E45]">
-              <span>RWA markets &amp; ₦ Calc</span>
+              <span>CoinGecko FX Shield &amp; RWAs</span>
               <span>→</span>
             </div>
           </div>
@@ -398,9 +399,9 @@ export default function HomePage() {
                   verification, mint/freeze authority, top 10 holders, and live DEX buy/sell trades.
                 </li>
                 <li className="py-3.5 text-[#59645D]">
-                  <span className="font-medium text-[#141A16]">RWAs, Charts &amp; Watch:</span>{' '}
-                  Tokenized US stocks/ETFs/Gold in ₦, Megafilter discovery, OHLCV charts, and push
-                  alerts.
+                  <span className="font-medium text-[#141A16]">RWAs, FX Shield &amp; Watch:</span>{' '}
+                  Historical 30D/90D/1Y NGN market charts, tokenized US stocks/ETFs/Gold in ₦,
+                  OHLCV charts, and push alerts.
                 </li>
               </ul>
             </div>
@@ -434,8 +435,9 @@ export default function HomePage() {
                   and SKR support.
                 </li>
                 <li className="py-3.5 text-[#59645D]">
-                  <span className="font-medium text-[#141A16]">Phone hardware:</span> Native camera
-                  QR scanner, haptic POS keypad, push alerts, and shareable Android receipts.
+                  <span className="font-medium text-[#141A16]">Phone hardware &amp; SafeLock:</span>{' '}
+                  On-chain Anchor SafeLock PDA program on Devnet, camera QR scanner, SoundBox spoken
+                  payment alerts, privacy eye toggle, and CSV receipts.
                 </li>
               </ul>
             </div>
@@ -461,14 +463,14 @@ export default function HomePage() {
 
           <div className="mt-8 grid gap-6 md:grid-cols-3">
             <div className="border-t-2 border-[#0E5E45] pt-4">
-              <p className="text-xs font-medium text-[#0E5E45]">Available now (v1)</p>
+              <p className="text-xs font-medium text-[#0E5E45]">Available now (v1.1)</p>
               <p className="mt-1.5 text-sm font-medium text-[#141A16]">
-                Spending, POS, RWAs &amp; Safety Audit
+                Spending, Save, SoundBox POS &amp; RWAs
               </p>
               <p className="mt-1 text-xs leading-5 text-[#59645D]">
-                Native Android app (Devnet &amp; Mainnet), guided onboarding, P2P Send in ₦, POS QR
-                invoices, unified Naira Activity, Stocks &amp; Gold RWAs, whale/trade tape, and
-                Price Watch.
+                Native Android app (Devnet &amp; Mainnet), Owoda Save (on-chain Anchor SafeLock +
+                Target Save), SoundBox voice POS, Split Bill, Saved Beneficiaries, Privacy Toggle,
+                FX Shield, CSV export, Stocks &amp; Gold RWAs, and Price Watch.
               </p>
             </div>
 
