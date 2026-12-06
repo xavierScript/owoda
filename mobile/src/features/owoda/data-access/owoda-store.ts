@@ -17,7 +17,7 @@ function readBool(key: string, fallback: boolean): boolean {
 
 export const $owodaMode = atom<OwodaMode>((readString('mode', 'BUYER') as OwodaMode) || 'BUYER')
 export const $demoMainnetPreview = atom<boolean>(readBool('demoMainnetPreview', false))
-export const $businessName = atom<string>(readString('businessName', 'Lagos Corner Store'))
+export const $businessName = atom<string>(readString('businessName', 'Owoda Store'))
 export const $businessCategory = atom<string>(readString('businessCategory', 'Retail & Dining'))
 
 export function setOwodaMode(mode: OwodaMode) {

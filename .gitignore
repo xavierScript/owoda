@@ -16,6 +16,8 @@ google-services.json
 dist/
 build/
 .expo/
+.next/
+out/
 android/app/build/
 ios/build/
 *.apk

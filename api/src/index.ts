@@ -1,6 +1,3 @@
-import { readFile } from 'node:fs/promises'
-import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import cors from '@fastify/cors'
 import rateLimit from '@fastify/rate-limit'
 import Fastify from 'fastify'
@@ -23,7 +20,7 @@ const origins =
     ? true
     : env.allowedOrigins
         .split(',')
-        .map((s: string) => s.trim())
+        .map((s) => s.trim())
         .filter(Boolean)
 
 await app.register(cors, { origin: origins })
@@ -31,22 +28,6 @@ await app.register(rateLimit, {
   max: 120,
   timeWindow: '1 minute',
 })
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url))
-const WEB_DIR = path.resolve(__dirname, '../../web')
-
-async function serveWebFile(fileName: string, contentType: string, reply: { type: (t: string) => { send: (b: string) => unknown }; status: (c: number) => { send: (b: unknown) => unknown } }) {
-  try {
-    const content = await readFile(path.join(WEB_DIR, fileName), 'utf8')
-    return reply.type(contentType).send(content)
-  } catch {
-    return reply.status(404).send({ error: 'Page not found' })
-  }
-}
-
-app.get('/', async (_request, reply) => serveWebFile('index.html', 'text/html; charset=utf-8', reply))
-app.get('/privacy', async (_request, reply) => serveWebFile('privacy.html', 'text/html; charset=utf-8', reply))
-app.get('/styles.css', async (_request, reply) => serveWebFile('styles.css', 'text/css; charset=utf-8', reply))
 
 app.get('/health', async () => {
   let dbOk = false

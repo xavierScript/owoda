@@ -1,6 +1,6 @@
 # Owoda — Your Crypto. Your Spending. Your Naira.
 
-**Owoda** is a native Android Solana spending & merchant companion built for Lagos and Nigeria, powered by **CoinGecko Analyst API** and **Solana Mobile Wallet Adapter (MWA)**.
+**Owoda** is a native Android Solana spending & merchant companion built for Nigeria, powered by **CoinGecko Analyst API** and **Solana Mobile Wallet Adapter (MWA)**.
 
 One account, two seamless modes (**Buyer** ↔ **Merchant**):
 - **Buyers** see their Solana holdings and realized/unrealized PnL in **₦ Naira**, scan merchant QR codes with a live **CoinGecko Token Safety Guard** before signing, pay via **Mobile Wallet Adapter**, and set smart **Price Watch** alerts (NGN price, 24h % swings, and pool liquidity drops).
@@ -51,7 +51,8 @@ All CoinGecko calls run strictly through the **Owoda Render Backend Proxy** (`ap
 owoda/
 ├── api/          # Node.js + Fastify + Prisma (PostgreSQL) CoinGecko proxy & payment verifier
 ├── mobile/       # Native Android app (Expo + React Native + @solana/kit + MWA)
-└── render.yaml   # One-click Render Blueprint (Web Service + Managed PostgreSQL)
+├── web/          # Public-facing Next.js product & about website (deployed on Vercel)
+└── render.yaml   # One-click Render Blueprint (API + Managed PostgreSQL)
 ```
 
 ---

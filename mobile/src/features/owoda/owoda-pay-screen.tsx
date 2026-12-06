@@ -178,7 +178,7 @@ function BuyerScannerView() {
                 Enable Camera to Scan
               </Text>
               <Text style={{ fontSize: 12, color: '#94A69D', textAlign: 'center', lineHeight: 18 }}>
-                Scan Lagos merchant Solana Pay QR invoices or check any SPL token before spending.
+                Scan merchant Solana Pay QR invoices or check any SPL token before spending.
               </Text>
             </View>
             <Pressable

@@ -148,7 +148,7 @@ export function OwodaHomeScreen() {
               Your Solana balance, priced in Naira.
             </Text>
             <Text style={{ fontSize: 13, lineHeight: 19, color: palette.muted }}>
-              Connect a non-custodial wallet to check token safety, pay Lagos merchants by QR, or run a ₦ POS counter.
+              Connect a non-custodial wallet to check token safety, pay Nigerian merchants by QR, or run a ₦ POS counter.
             </Text>
           </View>
           <WalletUiConnectButton connect={connect} size="lg">

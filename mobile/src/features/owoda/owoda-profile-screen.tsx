@@ -334,7 +334,7 @@ export function OwodaProfileScreen() {
             <TextInput
               value={bizName}
               onChangeText={setBizNameDraft}
-              placeholder="e.g. Mama Put Victoria Island"
+              placeholder="e.g. Kemi's Kitchen"
               placeholderTextColor={palette.muted}
               style={{
                 backgroundColor: palette.subtle,
