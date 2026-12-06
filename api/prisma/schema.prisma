@@ -1,0 +1,110 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model WalletProfile {
+  address          String   @id
+  network          String   @default("solana")
+  mode             String   @default("BUYER") // BUYER | MERCHANT
+  skrDomain        String?
+  sgtVerified      Boolean  @default(false)
+  sgtMints         String[] @default([])
+  businessName     String?
+  businessCategory String?
+  pushToken        String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model SiwsNonce {
+  nonce     String   @id
+  payload   Json
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+model Invoice {
+  id              String    @id @default(cuid())
+  reference       String    @unique
+  merchantAddress String
+  merchantName    String
+  amountNgn       Float
+  tokenMint       String
+  tokenSymbol     String
+  tokenDecimals   Int
+  tokenAmount     String
+  tokenAmountRaw  String
+  quotePriceNgn   Float
+  quotePriceUsd   Float
+  usdToNgnRate    Float
+  cluster         String    @default("devnet") // devnet | mainnet
+  memo            String?
+  status          String    @default("PENDING") // PENDING | PAID | EXPIRED | CANCELLED
+  expiresAt       DateTime
+  createdAt       DateTime  @default(now())
+  paidAt          DateTime?
+  payment         Payment?
+
+  @@index([merchantAddress, createdAt])
+  @@index([status, expiresAt])
+}
+
+model Payment {
+  id                 String   @id @default(cuid())
+  invoiceId          String   @unique
+  invoice            Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  signature          String   @unique
+  payerAddress       String
+  recipientAddress   String
+  tokenMint          String
+  tokenSymbol        String
+  tokenAmount        String
+  amountNgnAtQuote   Float
+  amountNgnAtReceipt Float
+  cluster            String
+  verifiedAt         DateTime @default(now())
+
+  @@index([payerAddress, verifiedAt])
+  @@index([recipientAddress, verifiedAt])
+}
+
+model PriceAlert {
+  id                String    @id @default(cuid())
+  walletAddress     String
+  network           String    @default("solana")
+  tokenMint         String
+  coingeckoId       String?
+  tokenSymbol       String
+  poolAddress       String?
+  conditionType     String // PRICE_NGN_ABOVE | PRICE_NGN_BELOW | CHANGE_24H_PCT | LIQUIDITY_DROP_PCT
+  threshold         Float
+  baselineValue     Float?
+  cooldownMinutes   Int       @default(30)
+  isActive          Boolean   @default(true)
+  lastTriggeredAt   DateTime?
+  lastObservedValue Float?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@index([walletAddress, isActive])
+  @@index([isActive])
+}
+
+model AlertNotification {
+  id            String    @id @default(cuid())
+  walletAddress String
+  alertId       String?
+  type          String // PRICE_WATCH | PAYMENT_RECEIVED | PAYMENT_SENT
+  title         String
+  body          String
+  payload       Json?
+  readAt        DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@index([walletAddress, createdAt])
+}

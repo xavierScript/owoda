@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Environment & Secrets (NEVER commit keys!)
+.env
+.env.local
+.env.*.local
+*.jks
+*.keystore
+*.p12
+google-services.json
+
+# Build outputs
+dist/
+build/
+.expo/
+android/app/build/
+ios/build/
+*.apk
+*.aab
+
+# Logs & OS
+*.log
+.DS_Store
+Thumbs.db

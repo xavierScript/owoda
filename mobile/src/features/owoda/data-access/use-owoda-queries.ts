@@ -1,0 +1,199 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { owodaApi, type PriceAlertRecord, type WalletProfile } from './owoda-api'
+
+export function clusterIdToMode(clusterId?: string): 'devnet' | 'mainnet' {
+  return clusterId?.includes('mainnet') ? 'mainnet' : 'devnet'
+}
+
+export function useCoreMarketRates() {
+  return useQuery({
+    queryKey: ['owoda', 'rates'],
+    queryFn: () => owodaApi.getCoreRates(),
+    staleTime: 20_000,
+    refetchInterval: 45_000,
+  })
+}
+
+export function useDiscoverMarket(query: string, filter: 'trending' | 'megafilter' | 'gainers') {
+  return useQuery({
+    queryKey: ['owoda', 'discover', filter, query.trim()],
+    queryFn: () => owodaApi.discoverMarket({ q: query.trim() || undefined, filter }),
+    staleTime: 30_000,
+  })
+}
+
+export function useTokenIntelligence(mint?: string) {
+  return useQuery({
+    queryKey: ['owoda', 'token-intel', mint],
+    queryFn: () => owodaApi.getTokenIntel(mint!),
+    enabled: Boolean(mint),
+    staleTime: 30_000,
+  })
+}
+
+export function useTokenOhlcv(mint?: string, range: '1h' | '24h' | '7d' = '24h') {
+  return useQuery({
+    queryKey: ['owoda', 'token-ohlcv', mint, range],
+    queryFn: () => owodaApi.getTokenOhlcv(mint!, range),
+    enabled: Boolean(mint),
+    staleTime: 60_000,
+  })
+}
+
+export function useWalletPortfolio(address?: string, cluster: 'devnet' | 'mainnet' = 'devnet', previewDemo = false) {
+  return useQuery({
+    queryKey: ['owoda', 'portfolio', cluster, address, previewDemo],
+    queryFn: () => owodaApi.getWalletPortfolio(address!, cluster, previewDemo),
+    enabled: Boolean(address),
+    staleTime: 15_000,
+    refetchInterval: 45_000,
+  })
+}
+
+export function useWalletProfile(address?: string) {
+  return useQuery({
+    queryKey: ['owoda', 'profile', address],
+    queryFn: () => owodaApi.getWalletProfile(address!),
+    enabled: Boolean(address),
+    staleTime: 60_000,
+  })
+}
+
+export function useUpdateWalletProfile(address?: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (body: Partial<Pick<WalletProfile, 'mode' | 'businessName' | 'businessCategory' | 'pushToken'>>) =>
+      owodaApi.updateWalletProfile(address!, body),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['owoda', 'profile', address] })
+    },
+  })
+}
+
+export function useCreateInvoice() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: owodaApi.createInvoice,
+    onSuccess: (_res, vars) => {
+      qc.invalidateQueries({ queryKey: ['owoda', 'merchant-insights', vars.merchantAddress] })
+    },
+  })
+}
+
+export function useInvoiceDetail(id?: string, pollWhilePending = false) {
+  return useQuery({
+    queryKey: ['owoda', 'invoice', id],
+    queryFn: () => owodaApi.getInvoice(id!),
+    enabled: Boolean(id),
+    refetchInterval: (query) => {
+      if (!pollWhilePending) return false
+      const status = query.state.data?.invoice.status
+      return status === 'PENDING' ? 4000 : false
+    },
+  })
+}
+
+export function useVerifyInvoice() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, signature, payerAddress }: { id: string; signature: string; payerAddress?: string }) =>
+      owodaApi.verifyInvoice(id, { signature, payerAddress }),
+    onSuccess: (_res, vars) => {
+      qc.invalidateQueries({ queryKey: ['owoda', 'invoice', vars.id] })
+      qc.invalidateQueries({ queryKey: ['owoda', 'portfolio'] })
+      qc.invalidateQueries({ queryKey: ['owoda', 'merchant-insights'] })
+    },
+  })
+}
+
+export function useMerchantInsights(address?: string) {
+  return useQuery({
+    queryKey: ['owoda', 'merchant-insights', address],
+    queryFn: () => owodaApi.getMerchantInsights(address!),
+    enabled: Boolean(address),
+    staleTime: 15_000,
+    refetchInterval: 30_000,
+  })
+}
+
+export function usePriceAlerts(walletAddress?: string) {
+  return useQuery({
+    queryKey: ['owoda', 'alerts', walletAddress],
+    queryFn: () => owodaApi.getAlerts(walletAddress!),
+    enabled: Boolean(walletAddress),
+    staleTime: 15_000,
+  })
+}
+
+export function useCreatePriceAlert() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (body: {
+      walletAddress: string
+      tokenMintOrSymbol: string
+      conditionType: PriceAlertRecord['conditionType']
+      threshold: number
+      cooldownMinutes?: number
+    }) => owodaApi.createAlert(body),
+    onSuccess: (_res, vars) => {
+      qc.invalidateQueries({ queryKey: ['owoda', 'alerts', vars.walletAddress] })
+    },
+  })
+}
+
+export function useTogglePriceAlert(walletAddress?: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, isActive }: { id: string; isActive: boolean }) => owodaApi.toggleAlert(id, isActive),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['owoda', 'alerts', walletAddress] })
+    },
+  })
+}
+
+export function useDeletePriceAlert(walletAddress?: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => owodaApi.deleteAlert(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['owoda', 'alerts', walletAddress] })
+    },
+  })
+}
+
+export function useEvaluateAlerts(walletAddress?: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: () => owodaApi.evaluateAlertsNow(),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['owoda', 'alerts', walletAddress] })
+      qc.invalidateQueries({ queryKey: ['owoda', 'notifications', walletAddress] })
+    },
+  })
+}
+
+export function useNotifications(walletAddress?: string) {
+  return useQuery({
+    queryKey: ['owoda', 'notifications', walletAddress],
+    queryFn: () => owodaApi.getNotifications(walletAddress!),
+    enabled: Boolean(walletAddress),
+    staleTime: 15_000,
+    refetchInterval: 30_000,
+  })
+}
+
+export function useResolveSkrAddressBackend(address?: string) {
+  return useQuery({
+    queryKey: ['owoda', 'skr-reverse', address],
+    queryFn: async () => {
+      try {
+        return await owodaApi.resolveSkrAddress(address!)
+      } catch {
+        return { domain: null, isPrimary: false }
+      }
+    },
+    enabled: Boolean(address),
+    staleTime: 30 * 60_000,
+    retry: false,
+  })
+}

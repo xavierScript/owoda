@@ -1,0 +1,381 @@
+import type { FastifyInstance } from 'fastify'
+import { z } from 'zod'
+import { COINGECKO_ATTRIBUTION, findTokenByMintOrSymbol, type SolanaClusterMode } from '../config.js'
+import { prisma } from '../lib/prisma.js'
+import {
+  getCoreMarketRates,
+  getTokenIntelligenceAndSafety,
+  getTokenQuoteNgn,
+} from '../services/coingecko.js'
+import { notifyWallet } from '../services/push.js'
+import {
+  buildSolanaPayUrl,
+  generatePaymentReference,
+  isValidSolanaAddress,
+  verifyInvoicePaymentOnChain,
+} from '../services/solana.js'
+
+function toRawAmount(amount: number, decimals: number): { formatted: string; raw: string } {
+  const factor = Math.pow(10, decimals)
+  const rawBig = BigInt(Math.max(1, Math.round(amount * factor)))
+  const precision = Math.min(decimals, 6)
+  const formatted = (Number(rawBig) / factor).toFixed(precision).replace(/\.?0+$/, '')
+  return { formatted, raw: rawBig.toString() }
+}
+
+export async function invoiceRoutes(app: FastifyInstance): Promise<void> {
+  // Merchant creates a Naira-denominated Solana Pay invoice
+  app.post('/api/invoices', async (request, reply) => {
+    const body = z
+      .object({
+        merchantAddress: z.string(),
+        merchantName: z.string().trim().min(1).max(80).optional(),
+        amountNgn: z.number().positive().max(100_000_000),
+        tokenSymbolOrMint: z.string().min(2).max(64).default('SOL'),
+        cluster: z.enum(['devnet', 'mainnet']).default('devnet'),
+        memo: z.string().trim().max(120).optional(),
+        expiresInMinutes: z.number().int().min(5).max(120).default(15),
+      })
+      .parse(request.body)
+
+    if (!isValidSolanaAddress(body.merchantAddress)) {
+      return reply.status(400).send({ error: 'Invalid merchant Solana address.' })
+    }
+
+    const known = findTokenByMintOrSymbol(body.tokenSymbolOrMint)
+    const quote = await getTokenQuoteNgn(body.tokenSymbolOrMint)
+
+    if (!quote.priceNgn || quote.priceNgn <= 0) {
+      return reply.status(502).send({ error: 'Unable to fetch live CoinGecko NGN price for selected token.' })
+    }
+
+    const cluster: SolanaClusterMode = body.cluster
+    const activeMint =
+      cluster === 'devnet'
+        ? (known?.devnetMint ?? (known?.isNative ? known.mainnetMint : null))
+        : (known?.mainnetMint ?? quote.mint)
+
+    if (!activeMint) {
+      return reply.status(400).send({
+        error: `${quote.symbol} does not have a Devnet mint configured. Switch to SOL or USDC on Devnet, or switch cluster to Mainnet.`,
+      })
+    }
+
+    const tokenQty = body.amountNgn / quote.priceNgn
+    const { formatted, raw } = toRawAmount(tokenQty, quote.decimals)
+    const reference = generatePaymentReference()
+
+    const profile = await prisma.walletProfile.findUnique({ where: { address: body.merchantAddress } })
+    const merchantName = body.merchantName || profile?.businessName || `Owoda Merchant ${body.merchantAddress.slice(0, 4)}`
+    const expiresAt = new Date(Date.now() + body.expiresInMinutes * 60_000)
+
+    const invoice = await prisma.invoice.create({
+      data: {
+        reference,
+        merchantAddress: body.merchantAddress,
+        merchantName,
+        amountNgn: body.amountNgn,
+        tokenMint: activeMint,
+        tokenSymbol: quote.symbol,
+        tokenDecimals: quote.decimals,
+        tokenAmount: formatted,
+        tokenAmountRaw: raw,
+        quotePriceNgn: quote.priceNgn,
+        quotePriceUsd: quote.priceUsd,
+        usdToNgnRate: quote.usdToNgn,
+        cluster,
+        memo: body.memo ?? `Owoda ₦${Math.round(body.amountNgn).toLocaleString('en-NG')}`,
+        expiresAt,
+      },
+    })
+
+    const isNativeSol = activeMint === 'So11111111111111111111111111111111111111112'
+    const solanaPayUrl = buildSolanaPayUrl({
+      recipient: invoice.merchantAddress,
+      amount: invoice.tokenAmount,
+      splToken: isNativeSol ? null : invoice.tokenMint,
+      reference: invoice.reference,
+      label: invoice.merchantName,
+      message: `Owoda Invoice ₦${Math.round(invoice.amountNgn).toLocaleString('en-NG')}`,
+      memo: `owoda:${invoice.id}`,
+    })
+
+    // Compact Owoda QR payload that embeds both the invoice ID and standard Solana Pay URI
+    const qrPayload = JSON.stringify({
+      app: 'owoda',
+      v: 1,
+      invoiceId: invoice.id,
+      solanaPayUrl,
+    })
+
+    return reply.status(201).send({
+      invoice,
+      solanaPayUrl,
+      qrPayload,
+      attribution: COINGECKO_ATTRIBUTION,
+    })
+  })
+
+  // Lookup invoice + live CoinGecko Token Safety Guard + live NGN drift check
+  app.get('/api/invoices/:id', async (request, reply) => {
+    const { id } = z.object({ id: z.string() }).parse(request.params)
+    const invoice = await prisma.invoice.findUnique({
+      where: { id },
+      include: { payment: true },
+    })
+
+    if (!invoice) {
+      return reply.status(404).send({ error: 'Invoice not found.' })
+    }
+
+    let status = invoice.status
+    if (status === 'PENDING' && Date.now() > invoice.expiresAt.getTime()) {
+      status = 'EXPIRED'
+      await prisma.invoice.update({ where: { id: invoice.id }, data: { status: 'EXPIRED' } })
+    }
+
+    const known = findTokenByMintOrSymbol(invoice.tokenSymbol) ?? findTokenByMintOrSymbol(invoice.tokenMint)
+    const intelMint = known?.mainnetMint ?? invoice.tokenMint
+    const [tokenIntel, merchantProfile] = await Promise.all([
+      getTokenIntelligenceAndSafety(intelMint).catch(() => null),
+      prisma.walletProfile.findUnique({ where: { address: invoice.merchantAddress } }),
+    ])
+
+    const liveNgnEquivalent = tokenIntel
+      ? Number(invoice.tokenAmount) * tokenIntel.priceNgn
+      : invoice.amountNgn
+    const isNativeSol = invoice.tokenMint === 'So11111111111111111111111111111111111111112'
+
+    return {
+      invoice: { ...invoice, status },
+      isNativeSol,
+      merchantProfile: merchantProfile
+        ? {
+            sgtVerified: merchantProfile.sgtVerified,
+            skrDomain: merchantProfile.skrDomain,
+            businessCategory: merchantProfile.businessCategory,
+          }
+        : null,
+      liveNgnEquivalent,
+      quoteDriftPct:
+        invoice.amountNgn > 0 ? ((liveNgnEquivalent - invoice.amountNgn) / invoice.amountNgn) * 100 : 0,
+      tokenSafety: tokenIntel?.safety ?? null,
+      tokenMarket: tokenIntel
+        ? {
+            priceNgn: tokenIntel.priceNgn,
+            priceUsd: tokenIntel.priceUsd,
+            change24hPct: tokenIntel.change24hPct,
+            liquidityNgn: tokenIntel.liquidityNgn,
+            gtVerified: tokenIntel.security.gtVerified,
+            gtScore: tokenIntel.security.gtScore,
+          }
+        : null,
+      attribution: COINGECKO_ATTRIBUTION,
+    }
+  })
+
+  // Verify submitted Solana transaction signature on-chain and mark invoice PAID
+  app.post('/api/invoices/:id/verify', async (request, reply) => {
+    const { id } = z.object({ id: z.string() }).parse(request.params)
+    const { signature, payerAddress } = z
+      .object({
+        signature: z.string().min(40).max(120),
+        payerAddress: z.string().optional(),
+      })
+      .parse(request.body)
+
+    const invoice = await prisma.invoice.findUnique({
+      where: { id },
+      include: { payment: true },
+    })
+
+    if (!invoice) {
+      return reply.status(404).send({ error: 'Invoice not found.' })
+    }
+
+    if (invoice.status === 'PAID' && invoice.payment) {
+      return { verified: true, invoice, payment: invoice.payment }
+    }
+
+    if (Date.now() > invoice.expiresAt.getTime()) {
+      await prisma.invoice.update({ where: { id: invoice.id }, data: { status: 'EXPIRED' } })
+      return reply.status(400).send({ error: 'Invoice has expired. Ask the merchant to generate a fresh QR.' })
+    }
+
+    // Prevent replay across invoices
+    const existingSig = await prisma.payment.findUnique({ where: { signature } })
+    if (existingSig) {
+      return reply.status(409).send({ error: 'Transaction signature has already been claimed by another invoice.' })
+    }
+
+    const isNativeSol = invoice.tokenMint === 'So11111111111111111111111111111111111111112'
+    const check = await verifyInvoicePaymentOnChain({
+      txSignature: signature,
+      cluster: invoice.cluster as SolanaClusterMode,
+      expectedRecipient: invoice.merchantAddress,
+      expectedTokenMint: invoice.tokenMint,
+      expectedRawAmount: BigInt(invoice.tokenAmountRaw),
+      expectedReference: invoice.reference,
+      isNativeSol,
+    })
+
+    if (!check.verified) {
+      return reply.status(400).send({
+        verified: false,
+        error: check.reason ?? 'On-chain transaction verification failed.',
+      })
+    }
+
+    const liveQuote = await getTokenQuoteNgn(invoice.tokenSymbol).catch(() => null)
+    const amountNgnAtReceipt = liveQuote
+      ? Number(invoice.tokenAmount) * liveQuote.priceNgn
+      : invoice.amountNgn
+
+    const confirmedPayer = check.payerAddress ?? payerAddress ?? 'unknown'
+
+    const [updatedInvoice, payment] = await prisma.$transaction([
+      prisma.invoice.update({
+        where: { id: invoice.id },
+        data: { status: 'PAID', paidAt: new Date() },
+      }),
+      prisma.payment.create({
+        data: {
+          invoiceId: invoice.id,
+          signature,
+          payerAddress: confirmedPayer,
+          recipientAddress: invoice.merchantAddress,
+          tokenMint: invoice.tokenMint,
+          tokenSymbol: invoice.tokenSymbol,
+          tokenAmount: invoice.tokenAmount,
+          amountNgnAtQuote: invoice.amountNgn,
+          amountNgnAtReceipt,
+          cluster: invoice.cluster,
+        },
+      }),
+    ])
+
+    // Fire real push notifications to both merchant & buyer
+    await Promise.all([
+      notifyWallet({
+        walletAddress: invoice.merchantAddress,
+        type: 'PAYMENT_RECEIVED',
+        title: `Payment Received: ₦${Math.round(amountNgnAtReceipt).toLocaleString('en-NG')}`,
+        body: `Verified ${invoice.tokenAmount} ${invoice.tokenSymbol} on Solana (${invoice.cluster}).`,
+        data: { invoiceId: invoice.id, signature },
+      }),
+      confirmedPayer !== 'unknown'
+        ? notifyWallet({
+            walletAddress: confirmedPayer,
+            type: 'PAYMENT_SENT',
+            title: `Paid ${invoice.merchantName}`,
+            body: `₦${Math.round(amountNgnAtReceipt).toLocaleString('en-NG')} (${invoice.tokenAmount} ${invoice.tokenSymbol}) confirmed on Solana.`,
+            data: { invoiceId: invoice.id, signature },
+          })
+        : Promise.resolve(),
+    ])
+
+    return {
+      verified: true,
+      invoice: updatedInvoice,
+      payment,
+      attribution: COINGECKO_ATTRIBUTION,
+    }
+  })
+
+  // Merchant Insights & NGN Accounting Dashboard
+  app.get('/api/merchant/:address/insights', async (request, reply) => {
+    const { address } = z.object({ address: z.string() }).parse(request.params)
+    if (!isValidSolanaAddress(address)) {
+      return reply.status(400).send({ error: 'Invalid merchant Solana address.' })
+    }
+
+    const [invoices, rates] = await Promise.all([
+      prisma.invoice.findMany({
+        where: { merchantAddress: address },
+        orderBy: { createdAt: 'desc' },
+        take: 50,
+        include: { payment: true },
+      }),
+      getCoreMarketRates(),
+    ])
+
+    const now = Date.now()
+    const oneDayAgo = now - 24 * 60 * 60_000
+    const sevenDaysAgo = now - 7 * 24 * 60 * 60_000
+
+    let revenueTodayNgn = 0
+    let revenue7dNgn = 0
+    let totalRevenueAtReceiptNgn = 0
+    let currentValueOfReceivedCryptoNgn = 0
+    let paidCount = 0
+    let pendingCount = 0
+    const assetCounts: Record<string, { symbol: string; count: number; totalNgn: number; totalQty: number }> = {}
+
+    for (const inv of invoices) {
+      if (inv.status === 'PENDING' && now <= inv.expiresAt.getTime()) {
+        pendingCount += 1
+      }
+      if (inv.status === 'PAID' && inv.payment) {
+        paidCount += 1
+        const receiptNgn = inv.payment.amountNgnAtReceipt
+        totalRevenueAtReceiptNgn += receiptNgn
+        const paidTs = inv.payment.verifiedAt.getTime()
+        if (paidTs >= oneDayAgo) revenueTodayNgn += receiptNgn
+        if (paidTs >= sevenDaysAgo) revenue7dNgn += receiptNgn
+
+        const liveToken = rates.tokens.find((t) => t.symbol === inv.tokenSymbol)
+        const qty = Number(inv.tokenAmount)
+        const liveValNgn = liveToken ? qty * liveToken.priceNgn : receiptNgn
+        currentValueOfReceivedCryptoNgn += liveValNgn
+
+        if (!assetCounts[inv.tokenSymbol]) {
+          assetCounts[inv.tokenSymbol] = { symbol: inv.tokenSymbol, count: 0, totalNgn: 0, totalQty: 0 }
+        }
+        assetCounts[inv.tokenSymbol].count += 1
+        assetCounts[inv.tokenSymbol].totalNgn += receiptNgn
+        assetCounts[inv.tokenSymbol].totalQty += qty
+      }
+    }
+
+    const holdingValueDeltaNgn = currentValueOfReceivedCryptoNgn - totalRevenueAtReceiptNgn
+    const averageOrderNgn = paidCount > 0 ? totalRevenueAtReceiptNgn / paidCount : 0
+
+    return {
+      merchantAddress: address,
+      summary: {
+        revenueTodayNgn,
+        revenue7dNgn,
+        totalRevenueAtReceiptNgn,
+        currentValueOfReceivedCryptoNgn,
+        holdingValueDeltaNgn,
+        paidCount,
+        pendingCount,
+        totalInvoices: invoices.length,
+        averageOrderNgn,
+      },
+      assetBreakdown: Object.values(assetCounts).sort((a, b) => b.totalNgn - a.totalNgn),
+      recentInvoices: invoices.slice(0, 20),
+      observedAt: rates.observedAt,
+      attribution: COINGECKO_ATTRIBUTION,
+    }
+  })
+
+  // Buyer payment history & receipts
+  app.get('/api/buyer/:address/payments', async (request, reply) => {
+    const { address } = z.object({ address: z.string() }).parse(request.params)
+    if (!isValidSolanaAddress(address)) {
+      return reply.status(400).send({ error: 'Invalid wallet address.' })
+    }
+
+    const payments = await prisma.payment.findMany({
+      where: {
+        OR: [{ payerAddress: address }, { recipientAddress: address }],
+      },
+      orderBy: { verifiedAt: 'desc' },
+      take: 30,
+      include: { invoice: true },
+    })
+
+    return { payments }
+  })
+}
