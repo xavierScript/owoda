@@ -4,6 +4,7 @@ import { useState } from 'react'
 
 interface DeckCard {
   id: string
+  pill: string
   tag: string
   heading: string
   caption: string
@@ -16,6 +17,7 @@ interface DeckCard {
 const DECK: DeckCard[] = [
   {
     id: 'invoice',
+    pill: 'Merchant POS',
     tag: 'MERCHANT POS SLIP',
     heading: "Kemi's Kitchen",
     caption: 'Counter checkout · Solana Pay QR',
@@ -29,35 +31,53 @@ const DECK: DeckCard[] = [
     ],
   },
   {
+    id: 'send',
+    pill: 'Send in ₦',
+    tag: 'DIRECT P2P TRANSFER',
+    heading: 'Send to tola.skr',
+    caption: 'Live .skr resolution · Non-cached lookup',
+    amount: '₦10,000',
+    subline: '7.38 USDC · Confirmed in 1.2s',
+    badge: 'Verified receipt',
+    rows: [
+      { label: 'Resolved address', value: '5FHw...9K2p' },
+      { label: 'Network', value: 'Solana Mainnet / Devnet' },
+      { label: 'Receipt', value: 'Ready to share on WhatsApp', accent: true },
+    ],
+  },
+  {
     id: 'safety',
-    tag: 'PRE-PAY SAFETY GUARD',
+    pill: 'Safety & Tape',
+    tag: 'PRE-PAY SAFETY & TRADE TAPE',
     heading: 'CoinGecko Token Audit',
-    caption: 'Automatic check before MWA signs',
+    caption: 'Security, whale holders & buy/sell tape',
     amount: '92 / 100',
-    subline: 'GT Verified · Broad holder spread',
+    subline: 'GT Verified · 64% recent buy volume',
     badge: 'Safe to transact',
     rows: [
       { label: 'DEX pool liquidity', value: '₦20.6B' },
-      { label: 'Top 10 holders', value: '18.4%' },
+      { label: 'Top 10 holders', value: '18.4% of supply' },
       { label: 'Mint & freeze authority', value: 'Revoked', accent: true },
     ],
   },
   {
-    id: 'portfolio',
-    tag: 'BUYER NAIRA OVERVIEW',
-    heading: 'Wallet Intelligence',
-    caption: 'SOL, USDC, SKR & SPL holdings',
-    amount: '₦4,825,000',
-    subline: '$3,562.80 · $1 = ₦1,354',
-    badge: '+₦312K realized PnL',
+    id: 'rwa',
+    pill: 'Stocks & Gold',
+    tag: 'TOKENIZED RWAS IN NAIRA',
+    heading: 'US Stocks & Gold',
+    caption: 'CoinGecko RWA markets converted to ₦',
+    amount: '₦3,685,000',
+    subline: 'Tokenized Gold (XAU) · +1.4% 24h',
+    badge: 'Live RWA feed',
     rows: [
-      { label: 'Solana (SOL)', value: '₦2,100,000' },
-      { label: 'USD Coin (USDC)', value: '₦1,500,000' },
-      { label: 'Seeker (SKR)', value: '₦1,225,000', accent: true },
+      { label: 'Asset classes', value: 'US Stocks · ETFs · Gold' },
+      { label: 'Pricing currency', value: 'Live ₦ Naira + USD' },
+      { label: 'Details included', value: 'Issuers & active venues', accent: true },
     ],
   },
   {
     id: 'watch',
+    pill: 'Price Watch',
     tag: 'PRICE WATCH ALERT',
     heading: 'Liquidity & NGN Guard',
     caption: 'Background monitor with cooldowns',
@@ -87,7 +107,6 @@ export function StackedShowcase() {
     <section className="mx-auto max-w-7xl px-6 py-16 sm:px-10 lg:px-14">
       <div className="overflow-hidden rounded-[28px] bg-[#EDE1D1] px-7 py-12 sm:px-12 sm:py-16">
         <div className="grid items-center gap-12 lg:grid-cols-12">
-          {/* Left editorial copy + deck controls */}
           <div className="space-y-6 lg:col-span-6">
             <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#5E5142]">
               02 / INSIDE THE APP
@@ -98,12 +117,11 @@ export function StackedShowcase() {
               <span className="text-[#7A6A58]">Every everyday flow.</span>
             </h2>
             <p className="max-w-lg text-[15px] leading-7 text-[#554B3F]">
-              Tap through the stacked cards to see how Owoda handles merchant counter invoices,
-              pre-pay CoinGecko safety checks, Naira portfolio tracking, and smart Price Watch
-              alerts—all inside one Android app.
+              Tap through the stacked cards to see how Owoda handles counter POS invoices, direct
+              P2P transfers to .skr names, CoinGecko safety audits with buy/sell tape, tokenized
+              stocks &amp; gold in Naira, and Price Watch alerts.
             </p>
 
-            {/* Step pills */}
             <div className="flex flex-wrap gap-2 pt-1">
               {DECK.map((card, idx) => (
                 <button
@@ -116,7 +134,7 @@ export function StackedShowcase() {
                       : 'bg-white/65 text-[#4A4137] hover:bg-white'
                   }`}
                 >
-                  0{idx + 1} · {card.heading.split(' ')[0]}
+                  0{idx + 1} · {card.pill}
                 </button>
               ))}
             </div>
@@ -144,18 +162,17 @@ export function StackedShowcase() {
             </div>
           </div>
 
-          {/* Right interactive stacked card deck */}
           <div className="lg:col-span-6">
-            <div className="relative mx-auto h-[370px] w-full max-w-[420px]">
+            <div className="relative mx-auto h-[378px] w-full max-w-[420px]">
               {DECK.map((card, idx) => {
                 const offset = (idx - active + DECK.length) % DECK.length
                 const isFront = offset === 0
                 const translateX = offset === 0 ? 0 : offset === 1 ? 18 : offset === 2 ? -18 : 8
-                const translateY = offset * 12
+                const translateY = Math.min(offset * 11, 36)
                 const rotate = offset === 0 ? -1 : offset === 1 ? 3.5 : offset === 2 ? -4 : 1.5
-                const scale = Math.max(0.88, 1 - offset * 0.04)
+                const scale = Math.max(0.86, 1 - offset * 0.035)
                 const zIndex = DECK.length - offset
-                const opacity = offset === 0 ? 1 : offset === 1 ? 0.92 : offset === 2 ? 0.78 : 0.45
+                const opacity = offset === 0 ? 1 : offset === 1 ? 0.92 : offset === 2 ? 0.78 : 0.4
 
                 return (
                   <button

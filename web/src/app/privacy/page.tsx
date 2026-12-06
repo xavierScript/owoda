@@ -33,7 +33,7 @@ export default function PrivacyPage() {
           <ul className="list-disc space-y-1.5 pl-5">
             <li>Your public Solana wallet address and chosen Buyer/Merchant mode.</li>
             <li>Optional merchant business name and category that you enter for receipts.</li>
-            <li>Invoices, verified public Solana transaction signatures, and Naira valuation snapshots.</li>
+            <li>Invoices, verified direct P2P transfer signatures, and Naira valuation snapshots.</li>
             <li>Price Watch alert rules you create and your optional Android push notification token.</li>
             <li>Seeker Genesis Token (SGT) verification status if you choose to verify via Sign-in-with-Solana.</li>
           </ul>

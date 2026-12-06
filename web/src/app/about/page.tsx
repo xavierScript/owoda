@@ -87,17 +87,17 @@ export default function AboutPage() {
               {
                 label: 'Android App',
                 value:
-                  'Native React Native / Expo app scaffolded from the official Solana Mobile expo-kit-wallet template using @solana/kit and Mobile Wallet Adapter.',
+                  'Native React Native / Expo app scaffolded from the official Solana Mobile expo-kit-wallet template using @solana/kit and Mobile Wallet Adapter across both Devnet and Mainnet.',
               },
               {
                 label: 'Backend Proxy',
                 value:
-                  'TypeScript Fastify API with PostgreSQL storing invoices, verified receipts, merchant profiles, and Price Watch rules. All CoinGecko API keys stay strictly on the server.',
+                  'TypeScript Fastify API with PostgreSQL storing merchant invoices, direct P2P transfer receipts, unified activity records, and Price Watch rules. All CoinGecko keys stay strictly on the server.',
               },
               {
                 label: 'Market Intelligence',
                 value:
-                  'CoinGecko Analyst API powers live NGN/USD rates, Solana wallet balances & PnL, token security audits, DEX pool liquidity, OHLCV charts, and Price Watch checks.',
+                  'CoinGecko Analyst API powers live NGN/USD rates, Solana wallet balances & PnL, tokenized US stocks/ETFs/Gold (RWAs), token security audits, top 10 whale holders, live DEX buy/sell trade tape, OHLCV charts, and Price Watch checks.',
               },
               {
                 label: 'Seeker Ecosystem',

@@ -4,14 +4,16 @@ import { useState } from 'react'
 
 const ITEMS = [
   { label: 'Naira-first balances', tag: 'NGN' },
+  { label: 'Send ₦ to .skr names', tag: 'P2P' },
+  { label: 'Tokenized Stocks & Gold', tag: 'RWA' },
   { label: 'Solana Pay QR checkout', tag: null },
   { label: 'CoinGecko Safety Guard', tag: '51M+ tokens' },
+  { label: 'Top 10 Holders & Trade Tape', tag: null },
   { label: 'Merchant POS keypad', tag: null },
   { label: 'Price Watch push alerts', tag: null },
-  { label: 'Wallet PnL in ₦', tag: 'Solana' },
+  { label: 'Unified ₦ Activity & Calc', tag: null },
   { label: 'Seeker Genesis Token', tag: 'SGT' },
-  { label: '.skr domain resolution', tag: null },
-  { label: 'Non-custodial MWA', tag: null },
+  { label: 'Devnet & Mainnet MWA', tag: null },
 ]
 
 export function FeatureMarquee() {
@@ -21,7 +23,6 @@ export function FeatureMarquee() {
     <div className="relative border-y border-[#E8EAE4] bg-[#FAF9F6] py-4">
       <div className="mx-auto max-w-7xl overflow-hidden px-6 sm:px-10 lg:px-14">
         <div className="relative overflow-hidden pr-12">
-          {/* Left & right soft fade masks */}
           <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-10 bg-gradient-to-r from-[#FAF9F6] to-transparent" />
           <div className="pointer-events-none absolute inset-y-0 right-10 z-10 w-14 bg-gradient-to-l from-[#FAF9F6] to-transparent" />
 
