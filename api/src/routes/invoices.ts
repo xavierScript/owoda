@@ -1,6 +1,13 @@
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
-import { COINGECKO_ATTRIBUTION, findTokenByMintOrSymbol, type SolanaClusterMode } from '../config.js'
+import {
+  COINGECKO_ATTRIBUTION,
+  OWODA_POS_FEE_BPS,
+  OWODA_POS_FEE_CAP_NGN,
+  env,
+  findTokenByMintOrSymbol,
+  type SolanaClusterMode,
+} from '../config.js'
 import { prisma } from '../lib/prisma.js'
 import {
   getCoreMarketRates,
@@ -21,6 +28,66 @@ function toRawAmount(amount: number, decimals: number): { formatted: string; raw
   const precision = Math.min(decimals, 6)
   const formatted = (Number(rawBig) / factor).toFixed(precision).replace(/\.?0+$/, '')
   return { formatted, raw: rawBig.toString() }
+}
+
+function formatRawUnits(raw: bigint, decimals: number): string {
+  if (raw <= 0n) return '0'
+  const factor = Math.pow(10, decimals)
+  const precision = Math.min(decimals, 6)
+  return (Number(raw) / factor).toFixed(precision).replace(/\.?0+$/, '')
+}
+
+function computePosFeeBreakdown(params: {
+  amountNgn: number
+  tokenAmountRaw: string
+  tokenDecimals: number
+  isNativeSol: boolean
+  merchantAddress: string
+  sgtVerified: boolean
+}) {
+  const totalRaw = BigInt(params.tokenAmountRaw)
+  const treasuryAddress = env.owodaTreasuryAddress
+  const isSelfTreasury = params.merchantAddress === treasuryAddress
+
+  if (params.sgtVerified || isSelfTreasury) {
+    return {
+      bps: 0,
+      capNgn: OWODA_POS_FEE_CAP_NGN,
+      feeNgn: 0,
+      merchantNetNgn: params.amountNgn,
+      feeRaw: '0',
+      merchantNetRaw: totalRaw.toString(),
+      feeTokenAmount: '0',
+      treasuryAddress,
+      waivedReason: params.sgtVerified ? 'Verified Seeker SGT Merchant (0% fee)' : null,
+    }
+  }
+
+  const uncappedFeeNgn = (params.amountNgn * OWODA_POS_FEE_BPS) / 10_000
+  const feeNgn = Math.min(uncappedFeeNgn, OWODA_POS_FEE_CAP_NGN)
+  const feeRatio = params.amountNgn > 0 ? feeNgn / params.amountNgn : 0
+  let feeRaw = BigInt(Math.floor(Number(totalRaw) * feeRatio))
+
+  // Avoid sub-dust native SOL transfers that could fail rent/minimum checks on empty accounts
+  const minRaw = params.isNativeSol ? 5_000n : 1n
+  if (feeRaw < minRaw || feeRaw >= totalRaw) {
+    feeRaw = 0n
+  }
+
+  const merchantNetRaw = totalRaw - feeRaw
+  const effectiveFeeNgn = feeRaw > 0n ? feeNgn : 0
+
+  return {
+    bps: OWODA_POS_FEE_BPS,
+    capNgn: OWODA_POS_FEE_CAP_NGN,
+    feeNgn: effectiveFeeNgn,
+    merchantNetNgn: Math.max(0, params.amountNgn - effectiveFeeNgn),
+    feeRaw: feeRaw.toString(),
+    merchantNetRaw: merchantNetRaw.toString(),
+    feeTokenAmount: formatRawUnits(feeRaw, params.tokenDecimals),
+    treasuryAddress,
+    waivedReason: null,
+  }
 }
 
 export async function invoiceRoutes(app: FastifyInstance): Promise<void> {
@@ -145,10 +212,19 @@ export async function invoiceRoutes(app: FastifyInstance): Promise<void> {
       ? Number(invoice.tokenAmount) * tokenIntel.priceNgn
       : invoice.amountNgn
     const isNativeSol = invoice.tokenMint === 'So11111111111111111111111111111111111111112'
+    const platformFee = computePosFeeBreakdown({
+      amountNgn: invoice.amountNgn,
+      tokenAmountRaw: invoice.tokenAmountRaw,
+      tokenDecimals: invoice.tokenDecimals,
+      isNativeSol,
+      merchantAddress: invoice.merchantAddress,
+      sgtVerified: Boolean(merchantProfile?.sgtVerified),
+    })
 
     return {
       invoice: { ...invoice, status },
       isNativeSol,
+      platformFee,
       merchantProfile: merchantProfile
         ? {
             sgtVerified: merchantProfile.sgtVerified,
@@ -209,12 +285,23 @@ export async function invoiceRoutes(app: FastifyInstance): Promise<void> {
     }
 
     const isNativeSol = invoice.tokenMint === 'So11111111111111111111111111111111111111112'
+    const merchantProfile = await prisma.walletProfile.findUnique({
+      where: { address: invoice.merchantAddress },
+    })
+    const feeBreakdown = computePosFeeBreakdown({
+      amountNgn: invoice.amountNgn,
+      tokenAmountRaw: invoice.tokenAmountRaw,
+      tokenDecimals: invoice.tokenDecimals,
+      isNativeSol,
+      merchantAddress: invoice.merchantAddress,
+      sgtVerified: Boolean(merchantProfile?.sgtVerified),
+    })
     const check = await verifyInvoicePaymentOnChain({
       txSignature: signature,
       cluster: invoice.cluster as SolanaClusterMode,
       expectedRecipient: invoice.merchantAddress,
       expectedTokenMint: invoice.tokenMint,
-      expectedRawAmount: BigInt(invoice.tokenAmountRaw),
+      expectedRawAmount: BigInt(feeBreakdown.merchantNetRaw),
       expectedReference: invoice.reference,
       isNativeSol,
     })
@@ -289,7 +376,7 @@ export async function invoiceRoutes(app: FastifyInstance): Promise<void> {
       return reply.status(400).send({ error: 'Invalid merchant Solana address.' })
     }
 
-    const [invoices, rates] = await Promise.all([
+    const [invoices, rates, merchantProfile] = await Promise.all([
       prisma.invoice.findMany({
         where: { merchantAddress: address },
         orderBy: { createdAt: 'desc' },
@@ -297,7 +384,11 @@ export async function invoiceRoutes(app: FastifyInstance): Promise<void> {
         include: { payment: true },
       }),
       getCoreMarketRates(),
+      prisma.walletProfile.findUnique({ where: { address } }),
     ])
+
+    const sgtWaived = Boolean(merchantProfile?.sgtVerified)
+    let estimatedFeesNgn = 0
 
     const now = Date.now()
     const oneDayAgo = now - 24 * 60 * 60_000
@@ -319,6 +410,9 @@ export async function invoiceRoutes(app: FastifyInstance): Promise<void> {
         paidCount += 1
         const receiptNgn = inv.payment.amountNgnAtReceipt
         totalRevenueAtReceiptNgn += receiptNgn
+        if (!sgtWaived) {
+          estimatedFeesNgn += Math.min((receiptNgn * OWODA_POS_FEE_BPS) / 10_000, OWODA_POS_FEE_CAP_NGN)
+        }
         const paidTs = inv.payment.verifiedAt.getTime()
         if (paidTs >= oneDayAgo) revenueTodayNgn += receiptNgn
         if (paidTs >= sevenDaysAgo) revenue7dNgn += receiptNgn
@@ -346,12 +440,19 @@ export async function invoiceRoutes(app: FastifyInstance): Promise<void> {
         revenueTodayNgn,
         revenue7dNgn,
         totalRevenueAtReceiptNgn,
+        estimatedFeesNgn,
+        netRevenueAtReceiptNgn: Math.max(0, totalRevenueAtReceiptNgn - estimatedFeesNgn),
         currentValueOfReceivedCryptoNgn,
         holdingValueDeltaNgn,
         paidCount,
         pendingCount,
         totalInvoices: invoices.length,
         averageOrderNgn,
+      },
+      feeSchedule: {
+        bps: sgtWaived ? 0 : OWODA_POS_FEE_BPS,
+        capNgn: OWODA_POS_FEE_CAP_NGN,
+        sgtWaived,
       },
       assetBreakdown: Object.values(assetCounts).sort((a, b) => b.totalNgn - a.totalNgn),
       recentInvoices: invoices.slice(0, 20),

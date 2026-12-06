@@ -92,6 +92,9 @@ export function findTokenByMintOrSymbol(mintOrSymbol: string): SupportedToken | 
   )
 }
 
+export const OWODA_POS_FEE_BPS = 25 // 0.25% merchant POS settlement fee
+export const OWODA_POS_FEE_CAP_NGN = 500 // ₦500 maximum fee per invoice
+
 export const env = {
   port: Number(process.env.PORT ?? 3000),
   nodeEnv: process.env.NODE_ENV ?? 'development',
@@ -100,6 +103,8 @@ export const env = {
   coingeckoApiTier: (process.env.COINGECKO_API_TIER ?? 'pro') as 'pro' | 'demo',
   solanaDevnetRpcUrl: process.env.SOLANA_DEVNET_RPC_URL ?? 'https://api.devnet.solana.com',
   solanaMainnetRpcUrl: process.env.SOLANA_MAINNET_RPC_URL ?? 'https://api.mainnet-beta.solana.com',
+  owodaTreasuryAddress:
+    process.env.OWODA_TREASURY_ADDRESS ?? 'ACzwjEnYq9YkupWfv3QKy8FjmsgFJ66WPMoDzyfd4rNR',
   siwsDomain: process.env.SIWS_DOMAIN ?? 'owoda.app',
   siwsUri: process.env.SIWS_URI ?? 'https://owoda.app',
   allowedOrigins: process.env.ALLOWED_ORIGINS ?? '*',
