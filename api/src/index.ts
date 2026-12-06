@@ -23,7 +23,7 @@ const origins =
     ? true
     : env.allowedOrigins
         .split(',')
-        .map((s) => s.trim())
+        .map((s: string) => s.trim())
         .filter(Boolean)
 
 await app.register(cors, { origin: origins })
