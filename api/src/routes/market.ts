@@ -3,6 +3,7 @@ import { z } from 'zod'
 import {
   getCoreMarketRates,
   getDiscoverSolanaMarket,
+  getNairaFxShield,
   getRwaDetailNgn,
   getRwaMarketsNgn,
   getTokenIntelligenceAndSafety,
@@ -14,6 +15,29 @@ import {
 export async function marketRoutes(app: FastifyInstance): Promise<void> {
   app.get('/api/market/rates', async () => {
     return await getCoreMarketRates()
+  })
+
+  app.get('/api/market/fx-shield', async (request, reply) => {
+    const query = z
+      .object({
+        days: z.coerce
+          .number()
+          .refine((v): v is 30 | 90 | 365 => v === 30 || v === 90 || v === 365, {
+            message: 'days must be 30, 90, or 365',
+          })
+          .optional(),
+        baseNgn: z.coerce.number().positive().max(1_000_000_000).optional(),
+      })
+      .parse(request.query)
+
+    try {
+      return await getNairaFxShield(query.days ?? 90, query.baseNgn ?? 500_000)
+    } catch (error) {
+      return reply.status(502).send({
+        error: 'Unable to fetch historical NGN FX Shield data from CoinGecko',
+        detail: error instanceof Error ? error.message : String(error),
+      })
+    }
   })
 
   app.get('/api/market/discover', async (request) => {

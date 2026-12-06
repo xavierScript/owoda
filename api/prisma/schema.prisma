@@ -126,3 +126,33 @@ model DirectTransfer {
   @@index([senderAddress, verifiedAt])
   @@index([recipientAddress, verifiedAt])
 }
+
+model SavingsPot {
+  id                 String           @id @default(cuid())
+  walletAddress      String
+  name               String
+  targetNgn          Float
+  tokenMint          String
+  tokenSymbol        String
+  destinationAddress String
+  cluster            String           @default("devnet") // devnet | mainnet
+  targetDate         DateTime?
+  reminderDay        Int? // 0-6 (Sun-Sat) optional weekly reminder day
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+  deposits           SavingsDeposit[]
+
+  @@index([walletAddress, cluster, createdAt])
+}
+
+model SavingsDeposit {
+  id                 String     @id @default(cuid())
+  potId              String
+  pot                SavingsPot @relation(fields: [potId], references: [id], onDelete: Cascade)
+  signature          String     @unique
+  tokenAmount        String
+  amountNgnAtDeposit Float
+  verifiedAt         DateTime   @default(now())
+
+  @@index([potId, verifiedAt])
+}

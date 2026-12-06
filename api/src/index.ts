@@ -6,6 +6,7 @@ import { prisma } from './lib/prisma.js'
 import { alertRoutes } from './routes/alerts.js'
 import { invoiceRoutes } from './routes/invoices.js'
 import { marketRoutes } from './routes/market.js'
+import { savingsRoutes } from './routes/savings.js'
 import { seekerRoutes } from './routes/seeker.js'
 import { walletRoutes } from './routes/wallet.js'
 import { startPriceWatchWorker, stopPriceWatchWorker } from './services/priceWatch.js'
@@ -52,6 +53,7 @@ await app.register(walletRoutes)
 await app.register(seekerRoutes)
 await app.register(invoiceRoutes)
 await app.register(alertRoutes)
+await app.register(savingsRoutes)
 
 app.setErrorHandler((error, _request, reply) => {
   if (error instanceof Error && error.name === 'ZodError') {

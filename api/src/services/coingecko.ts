@@ -1092,3 +1092,118 @@ export async function getTokenRecentTradesNgn(mintOrSymbol: string) {
     }
   })
 }
+
+export interface FxShieldAssetSeries {
+  coingeckoId: string
+  symbol: string
+  name: string
+  tagline: string
+  startPriceNgn: number
+  endPriceNgn: number
+  changePct: number
+  endValueNgn: number
+  deltaNgn: number
+  sparklineNgn: number[]
+}
+
+const FX_SHIELD_ASSETS = [
+  {
+    coingeckoId: 'usd-coin',
+    symbol: 'USDC',
+    name: 'US Dollar (USDC)',
+    tagline: 'Digital dollar benchmark',
+  },
+  {
+    coingeckoId: 'tether-gold',
+    symbol: 'XAUT',
+    name: 'Gold (XAUT)',
+    tagline: '1 troy oz tokenized gold',
+  },
+  {
+    coingeckoId: 'solana',
+    symbol: 'SOL',
+    name: 'Solana (SOL)',
+    tagline: 'Native Solana asset',
+  },
+] as const
+
+function downsampleSeries(values: number[], maxPoints: number): number[] {
+  if (values.length <= maxPoints) return values
+  const step = (values.length - 1) / (maxPoints - 1)
+  const out: number[] = []
+  for (let i = 0; i < maxPoints; i++) {
+    out.push(values[Math.round(i * step)]!)
+  }
+  return out
+}
+
+export async function getNairaFxShield(days: 30 | 90 | 365 = 90, baseNgn = 500_000) {
+  const safeBaseNgn = Number.isFinite(baseNgn) && baseNgn > 0 ? Math.min(baseNgn, 1_000_000_000) : 500_000
+
+  const rawCharts = await cache.getOrSet(`cg:fx-shield:${days}`, 600_000, async () => {
+    const entries = await Promise.all(
+      FX_SHIELD_ASSETS.map(async (asset) => {
+        const res = await cgFetch<{ prices?: Array<[number, number]> }>(
+          `/coins/${encodeURIComponent(asset.coingeckoId)}/market_chart`,
+          {
+            vs_currency: 'ngn',
+            days,
+            interval: 'daily',
+          },
+        )
+        const points = (res.prices ?? [])
+          .filter((pair) => Array.isArray(pair) && pair.length >= 2 && Number.isFinite(pair[1]) && pair[1] > 0)
+          .map((pair) => ({
+            timestamp: pair[0],
+            priceNgn: pair[1],
+          }))
+        return { asset, points }
+      }),
+    )
+
+    return {
+      entries,
+      observedAt: new Date().toISOString(),
+    }
+  })
+
+  const assets: FxShieldAssetSeries[] = rawCharts.entries.map(({ asset, points }) => {
+    const startPriceNgn = points[0]?.priceNgn ?? 0
+    const endPriceNgn = points[points.length - 1]?.priceNgn ?? startPriceNgn
+    const ratio = startPriceNgn > 0 ? endPriceNgn / startPriceNgn : 1
+    const changePct = (ratio - 1) * 100
+    const endValueNgn = safeBaseNgn * ratio
+    const deltaNgn = endValueNgn - safeBaseNgn
+
+    const normalizedCurve =
+      startPriceNgn > 0
+        ? downsampleSeries(
+            points.map((p) => safeBaseNgn * (p.priceNgn / startPriceNgn)),
+            24,
+          )
+        : [safeBaseNgn]
+
+    return {
+      coingeckoId: asset.coingeckoId,
+      symbol: asset.symbol,
+      name: asset.name,
+      tagline: asset.tagline,
+      startPriceNgn,
+      endPriceNgn,
+      changePct,
+      endValueNgn,
+      deltaNgn,
+      sparklineNgn: normalizedCurve,
+    }
+  })
+
+  return {
+    days,
+    baseNgn: safeBaseNgn,
+    assets,
+    disclaimer:
+      'Historical market data powered by CoinGecko. Past performance does not guarantee future results and is not financial advice.',
+    observedAt: rawCharts.observedAt,
+    attribution: COINGECKO_ATTRIBUTION,
+  }
+}
