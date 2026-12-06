@@ -30,7 +30,7 @@ import {
 import type { Account } from '@wallet-ui/react-native-kit'
 import type { SolanaClient } from '@/features/cluster/data-access/create-solana-client'
 import { assertCanPayTransactionFee } from '@/features/wallet/util/assert-can-pay-transaction-fee'
-import type { InvoiceRecord } from '../data-access/owoda-api'
+import type { InvoiceRecord, PlatformFeeBreakdown } from '../data-access/owoda-api'
 
 async function confirmSignatureOnChain({
   client,
@@ -72,11 +72,13 @@ export async function executeInvoicePayment({
   client,
   getTransactionSigner,
   invoice,
+  platformFee,
 }: {
   account: Account
   client: SolanaClient
   getTransactionSigner: (addr: Address, minContextSlot: bigint) => TransactionSendingSigner
   invoice: InvoiceRecord
+  platformFee?: PlatformFeeBreakdown
 }): Promise<string> {
   const {
     context: { slot: minContextSlot },
@@ -86,7 +88,14 @@ export async function executeInvoicePayment({
   const signer = getTransactionSigner(account.address, minContextSlot)
   const recipient = address(invoice.merchantAddress)
   const reference = address(invoice.reference)
-  const rawAmount = BigInt(invoice.tokenAmountRaw)
+  const totalRawAmount = BigInt(invoice.tokenAmountRaw)
+  const feeRaw = platformFee ? BigInt(platformFee.feeRaw) : 0n
+  const hasFeeSplit =
+    Boolean(platformFee?.treasuryAddress) &&
+    feeRaw > 0n &&
+    feeRaw < totalRawAmount &&
+    platformFee!.treasuryAddress !== invoice.merchantAddress
+  const merchantRawAmount = hasFeeSplit ? totalRawAmount - feeRaw : totalRawAmount
   const isNativeSol = invoice.tokenMint === 'So11111111111111111111111111111111111111112'
 
   const instructions: Instruction[] = []
@@ -95,7 +104,7 @@ export async function executeInvoicePayment({
     const solIx = getTransferSolInstruction({
       source: signer,
       destination: recipient,
-      amount: lamports(rawAmount),
+      amount: lamports(merchantRawAmount),
     })
 
     // Append Solana Pay unique reference key (read-only non-signer) for on-chain invoice matching
@@ -106,6 +115,16 @@ export async function executeInvoicePayment({
         { address: reference, role: AccountRole.READONLY },
       ],
     })
+
+    if (hasFeeSplit && platformFee) {
+      instructions.push(
+        getTransferSolInstruction({
+          source: signer,
+          destination: address(platformFee.treasuryAddress),
+          amount: lamports(feeRaw),
+        }),
+      )
+    }
   } else {
     const mint = address(invoice.tokenMint)
     const [sourceAta] = await findAssociatedTokenPda({
@@ -134,7 +153,7 @@ export async function executeInvoicePayment({
       mint,
       destination: destinationAta,
       authority: signer,
-      amount: rawAmount,
+      amount: merchantRawAmount,
       decimals: invoice.tokenDecimals,
     })
 
@@ -145,6 +164,33 @@ export async function executeInvoicePayment({
         { address: reference, role: AccountRole.READONLY },
       ],
     })
+
+    if (hasFeeSplit && platformFee) {
+      const treasury = address(platformFee.treasuryAddress)
+      const [treasuryAta] = await findAssociatedTokenPda({
+        mint,
+        owner: treasury,
+        tokenProgram: TOKEN_PROGRAM_ADDRESS,
+      })
+      instructions.push(
+        getCreateAssociatedTokenIdempotentInstruction({
+          payer: signer,
+          ata: treasuryAta,
+          owner: treasury,
+          mint,
+        }),
+      )
+      instructions.push(
+        getTransferCheckedInstruction({
+          source: sourceAta,
+          mint,
+          destination: treasuryAta,
+          authority: signer,
+          amount: feeRaw,
+          decimals: invoice.tokenDecimals,
+        }),
+      )
+    }
   }
 
   instructions.push(
@@ -174,7 +220,7 @@ export async function executeInvoicePayment({
 
   assertCanPayTransactionFee({ balance, fee })
 
-  if (isNativeSol && fee !== null && balance < rawAmount + fee) {
+  if (isNativeSol && fee !== null && balance < totalRawAmount + fee) {
     throw new Error('Insufficient SOL balance to cover invoice amount plus network fee.')
   }
 

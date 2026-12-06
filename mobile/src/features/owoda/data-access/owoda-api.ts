@@ -236,9 +236,22 @@ export interface CreateInvoiceResponse {
   attribution: CoinGeckoAttribution
 }
 
+export interface PlatformFeeBreakdown {
+  bps: number
+  capNgn: number
+  feeNgn: number
+  merchantNetNgn: number
+  feeRaw: string
+  merchantNetRaw: string
+  feeTokenAmount: string
+  treasuryAddress: string
+  waivedReason: string | null
+}
+
 export interface InvoiceDetailResponse {
   invoice: InvoiceRecord
   isNativeSol: boolean
+  platformFee?: PlatformFeeBreakdown
   merchantProfile: {
     sgtVerified: boolean
     skrDomain: string | null
@@ -264,12 +277,19 @@ export interface MerchantInsightsResponse {
     revenueTodayNgn: number
     revenue7dNgn: number
     totalRevenueAtReceiptNgn: number
+    estimatedFeesNgn?: number
+    netRevenueAtReceiptNgn?: number
     currentValueOfReceivedCryptoNgn: number
     holdingValueDeltaNgn: number
     paidCount: number
     pendingCount: number
     totalInvoices: number
     averageOrderNgn: number
+  }
+  feeSchedule?: {
+    bps: number
+    capNgn: number
+    sgtWaived: boolean
   }
   assetBreakdown: {
     symbol: string

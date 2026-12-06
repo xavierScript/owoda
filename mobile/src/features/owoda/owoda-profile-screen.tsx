@@ -323,6 +323,50 @@ export function OwodaProfileScreen() {
         </View>
       ) : null}
 
+      {/* Transparent Plan & Fee Schedule */}
+      <View style={{ gap: 10 }}>
+        <Text style={{ fontSize: 12, fontWeight: '700', color: palette.muted, textTransform: 'uppercase', letterSpacing: 0.5 }}>
+          Plan &amp; Fees
+        </Text>
+        <View
+          style={{
+            backgroundColor: palette.surface,
+            borderRadius: 18,
+            padding: 16,
+            gap: 11,
+            borderWidth: 1,
+            borderColor: palette.hairline,
+          }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Text style={{ fontSize: 13, color: palette.muted }}>P2P Send ₦ &amp; Split Bill</Text>
+            <Text style={{ fontSize: 13, fontWeight: '700', color: palette.positive }}>Free</Text>
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Text style={{ fontSize: 13, color: palette.muted }}>Owoda Save (SafeLock &amp; Target)</Text>
+            <Text style={{ fontSize: 13, fontWeight: '700', color: palette.positive }}>Free</Text>
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Text style={{ fontSize: 13, color: palette.muted }}>Merchant POS Settlement</Text>
+            <Text style={{ fontSize: 13, fontWeight: '700', color: sgtVerified ? palette.positive : palette.ink }}>
+              {sgtVerified ? '0% · Seeker SGT' : '0.25% (cap ₦500)'}
+            </Text>
+          </View>
+          <Text
+            style={{
+              fontSize: 11,
+              color: palette.muted,
+              lineHeight: 16,
+              borderTopWidth: 1,
+              borderTopColor: palette.hairline,
+              paddingTop: 10,
+            }}
+          >
+            Non-custodial settlement settled atomically on Solana Devnet. Verified Seeker Genesis Token merchants enjoy 0% POS fees.
+          </Text>
+        </View>
+      </View>
+
       {/* Merchant Business Profile */}
       <View style={{ gap: 10 }}>
         <Text style={{ fontSize: 12, fontWeight: '700', color: palette.muted, textTransform: 'uppercase', letterSpacing: 0.5 }}>

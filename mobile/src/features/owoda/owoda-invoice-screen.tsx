@@ -60,6 +60,7 @@ export function OwodaInvoiceScreen() {
         client,
         getTransactionSigner,
         invoice,
+        platformFee: data?.platformFee,
       })
 
       setTxStage('Verifying receipt on Solana...')
@@ -205,6 +206,33 @@ export function OwodaInvoiceScreen() {
               value={`1 ${invoice.tokenSymbol} = ${formatNgn(invoice.quotePriceNgn)}`}
               palette={palette}
             />
+            {data.platformFee ? (
+              <>
+                <DetailRow
+                  label={
+                    data.platformFee.waivedReason
+                      ? 'Owoda POS Fee'
+                      : `Owoda POS Fee (${(data.platformFee.bps / 100).toFixed(2)}%, cap ₦${data.platformFee.capNgn})`
+                  }
+                  value={
+                    data.platformFee.waivedReason
+                      ? '₦0 · Seeker SGT'
+                      : data.platformFee.feeNgn > 0
+                        ? formatNgn(data.platformFee.feeNgn)
+                        : '₦0'
+                  }
+                  accent={Boolean(data.platformFee.waivedReason)}
+                  palette={palette}
+                />
+                {data.platformFee.feeNgn > 0 ? (
+                  <DetailRow
+                    label="Merchant Receives"
+                    value={formatNgn(data.platformFee.merchantNetNgn)}
+                    palette={palette}
+                  />
+                ) : null}
+              </>
+            ) : null}
             {invoice.memo ? <DetailRow label="Note" value={invoice.memo} palette={palette} /> : null}
           </View>
         </View>
@@ -364,16 +392,25 @@ export function OwodaInvoiceScreen() {
 function DetailRow({
   label,
   value,
+  accent = false,
   palette,
 }: {
   label: string
   value: string
+  accent?: boolean
   palette: (typeof OWODA_COLORS)['light'] | (typeof OWODA_COLORS)['dark']
 }) {
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
       <Text style={{ fontSize: 12, color: palette.muted }}>{label}</Text>
-      <Text style={[TABULAR_NUMS, { fontSize: 12, fontWeight: '600', color: palette.ink }]}>{value}</Text>
+      <Text
+        style={[
+          TABULAR_NUMS,
+          { fontSize: 12, fontWeight: accent ? '700' : '600', color: accent ? palette.positive : palette.ink },
+        ]}
+      >
+        {value}
+      </Text>
     </View>
   )
 }
