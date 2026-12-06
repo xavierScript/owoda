@@ -21,41 +21,48 @@ export default function PrivacyPage() {
         <section className="space-y-2">
           <h2 className="text-base font-semibold text-[#141A16]">1. Private keys &amp; custody</h2>
           <p>
-            Owoda is non-custodial software. We never ask for, receive, transmit, or store your
-            wallet seed phrase or private keys. All signing takes place strictly inside your chosen
-            Solana wallet app via Mobile Wallet Adapter.
+            Owoda is self-custody software. We never ask for, see, transmit, or store your wallet
+            seed phrase or private keys. Every transaction is approved strictly inside your own
+            wallet app.
           </p>
         </section>
 
         <section className="space-y-2">
           <h2 className="text-base font-semibold text-[#141A16]">2. Data we store to run the app</h2>
-          <p>When you connect a wallet and use Owoda, our backend stores only what is needed:</p>
+          <p>When you connect a wallet and use Owoda, our server stores only what is needed:</p>
           <ul className="list-disc space-y-1.5 pl-5">
-            <li>Your public Solana wallet address and chosen Buyer/Merchant mode.</li>
-            <li>Optional merchant business name and category that you enter for receipts.</li>
-            <li>Invoices, verified direct P2P transfer signatures, and Naira valuation snapshots.</li>
-            <li>Price Watch alert rules you create and your optional Android push notification token.</li>
-            <li>Seeker Genesis Token (SGT) verification status if you choose to verify via Sign-in-with-Solana.</li>
+            <li>Your public Solana wallet address and chosen Personal/Merchant mode.</li>
+            <li>Optional shop name and category that you enter for customer receipts.</li>
+            <li>Invoices, verified transfer receipts, and Naira valuation snapshots.</li>
+            <li>Target Save goal names, target amounts, and verified deposit records (which you can delete anytime).</li>
+            <li>Price alert rules you create and your optional Android push notification token.</li>
+            <li>Seeker ownership verification status if you choose to verify for 0% merchant POS fees.</li>
           </ul>
-        </section>
-
-        <section className="space-y-2">
-          <h2 className="text-base font-semibold text-[#141A16]">
-            3. Camera &amp; notification permissions
-          </h2>
-          <p>
-            Android camera access is used exclusively on-device to scan merchant QR codes and Solana
-            token addresses. Camera frames are never uploaded or stored. Notification permission is
-            optional and used only for Price Watch alerts and confirmed payment notifications.
+          <p className="pt-1 text-sm">
+            Your saved beneficiary nicknames, balance-hiding preference, and SoundBox toggle stay
+            strictly on your phone and are never uploaded to our server.
           </p>
         </section>
 
         <section className="space-y-2">
-          <h2 className="text-base font-semibold text-[#141A16]">4. Third-party services</h2>
+          <h2 className="text-base font-semibold text-[#141A16]">
+            3. Camera, speech &amp; notifications
+          </h2>
           <p>
-            Owoda queries Solana RPC nodes to read public chain state and verify transactions, and
-            queries CoinGecko API through our backend proxy for market prices, token safety checks,
-            and public wallet analytics. We do not sell user data to advertisers.
+            Camera access is used solely on your phone to scan payment QR codes and token addresses;
+            camera frames are never uploaded or stored. Owoda SoundBox uses your phone&apos;s
+            built-in text-to-speech to announce incoming payments—we never record microphone audio.
+            Notifications are optional and used only for price alerts, confirmed payments, and your
+            chosen weekly savings reminders.
+          </p>
+        </section>
+
+        <section className="space-y-2">
+          <h2 className="text-base font-semibold text-[#141A16]">4. Third-party data providers</h2>
+          <p>
+            Owoda reads public blockchain activity on Solana to verify payments and uses CoinGecko
+            through our backend server for live Naira prices, historical FX comparisons, and token
+            safety checks. We never sell user data to advertisers.
           </p>
         </section>
 

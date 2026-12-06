@@ -13,8 +13,8 @@ export function SiteFooter() {
               <span className="text-[15px] font-semibold tracking-tight text-[#141A16]">Owoda</span>
             </div>
             <p className="max-w-xs text-xs leading-5 text-[#59645D]">
-              Non-custodial Solana spending and merchant counter software, priced in Nigerian Naira
-              for people and businesses across Nigeria.
+              Everyday crypto spending, savings, and shop counter payments priced in Naira for
+              people and businesses across Nigeria.
             </p>
           </div>
 
@@ -23,22 +23,22 @@ export function SiteFooter() {
             <ul className="space-y-2 text-[#59645D]">
               <li>
                 <Link href="/#modes" className="hover:text-[#141A16]">
-                  Buyer &amp; Merchant modes
+                  Personal &amp; Shop POS
                 </Link>
               </li>
               <li>
                 <Link href="/#everyday" className="hover:text-[#141A16]">
-                  Everyday tools
+                  Save, Split &amp; Safety
                 </Link>
               </li>
               <li>
                 <Link href="/#coingecko" className="hover:text-[#141A16]">
-                  CoinGecko data &amp; safety
+                  Pricing &amp; fees
                 </Link>
               </li>
               <li>
                 <Link href="/#solana-mobile" className="hover:text-[#141A16]">
-                  Solana Mobile &amp; Seeker
+                  Trust &amp; Seeker perks
                 </Link>
               </li>
             </ul>
@@ -72,7 +72,7 @@ export function SiteFooter() {
         </div>
 
         <div className="mt-10 flex flex-col items-start justify-between gap-3 border-t border-[#E8EAE4] pt-6 text-[11px] text-[#59645D] sm:flex-row sm:items-center">
-          <p>© {new Date().getFullYear()} Owoda. Non-custodial software — never holds user keys or funds.</p>
+          <p>© {new Date().getFullYear()} Owoda. Self-custody app — never holds your keys or funds.</p>
           <a
             href="https://www.coingecko.com"
             target="_blank"

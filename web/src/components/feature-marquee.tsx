@@ -3,18 +3,17 @@
 import { useState } from 'react'
 
 const ITEMS = [
-  { label: 'Naira-first balances', tag: 'NGN' },
-  { label: 'Owoda Save · SafeLock PDA', tag: 'On-Chain' },
-  { label: 'Target Save crypto goals', tag: 'Save' },
-  { label: 'Owoda SoundBox voice alerts', tag: 'POS' },
-  { label: 'Naira FX Shield (30D / 90D / 1Y)', tag: 'CoinGecko' },
-  { label: 'Split Bill & Request ₦', tag: 'P2P' },
-  { label: 'Saved Beneficiaries & .skr', tag: null },
-  { label: 'Balance Privacy eye toggle', tag: null },
-  { label: 'Merchant CSV statements', tag: null },
-  { label: 'Tokenized Stocks & Gold', tag: 'RWA' },
-  { label: 'CoinGecko Safety Guard', tag: '51M+ tokens' },
-  { label: 'Seeker Genesis Token', tag: 'SGT' },
+  { label: 'Your crypto priced in Naira', tag: 'NGN' },
+  { label: 'SafeLock & Target Save', tag: 'Save' },
+  { label: 'Voice-confirmed POS alerts', tag: 'SoundBox' },
+  { label: 'Compare USDC, Gold & SOL vs ₦', tag: 'FX Shield' },
+  { label: 'Split bills & request in ₦', tag: 'Split' },
+  { label: 'Send ₦ to .skr names & contacts', tag: null },
+  { label: '1-tap balance privacy', tag: 'Privacy' },
+  { label: 'Download CSV sales statements', tag: null },
+  { label: 'US Stocks & Gold in Naira', tag: null },
+  { label: 'Token safety check before buying', tag: 'Guard' },
+  { label: '0% POS fee for Seeker merchants', tag: 'Seeker' },
 ]
 
 export function FeatureMarquee() {

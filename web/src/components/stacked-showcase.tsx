@@ -17,92 +17,92 @@ interface DeckCard {
 const DECK: DeckCard[] = [
   {
     id: 'invoice',
-    pill: 'Merchant POS',
-    tag: 'MERCHANT POS SLIP',
+    pill: 'Shop Counter POS',
+    tag: 'MERCHANT POS & SOUNDBOX',
     heading: "Kemi's Kitchen",
-    caption: 'Counter checkout · Solana Pay QR',
+    caption: 'Enter Naira total · Customer scans QR',
     amount: '₦25,000',
-    subline: '18.46 USDC · Rate locked 15m',
-    badge: 'Payment received',
+    subline: 'Spoken voice alert: "Payment received!"',
+    badge: 'Confirmed',
     rows: [
-      { label: 'Valuation at receipt', value: '₦25,000' },
-      { label: 'Voice confirmation', value: 'SoundBox spoken alert' },
-      { label: 'Accounting export', value: '1-tap CSV statement', accent: true },
+      { label: 'Settlement speed', value: 'Instant, direct to wallet' },
+      { label: 'POS fee', value: '0.25% (cap ₦500) · 0% Seeker' },
+      { label: 'Bookkeeping', value: '1-tap CSV statement export', accent: true },
     ],
   },
   {
     id: 'save',
     pill: 'Owoda Save',
-    tag: 'SAFELOCK PDA & TARGET SAVE',
+    tag: 'SAFELOCK & TARGET SAVE',
     heading: 'House Rent Vault',
-    caption: 'Non-custodial Anchor time-lock on Solana',
+    caption: 'Stay disciplined without giving up control',
     amount: '₦485,000',
-    subline: 'Locked on-chain · 30d Clock guard',
-    badge: 'Self-custody PDA',
+    subline: 'Timed SafeLock or flexible Target Save',
+    badge: 'Your wallet only',
     rows: [
-      { label: 'Custody model', value: 'Your wallet PDA only' },
-      { label: 'Flexible option', value: 'Target Save (USDC / SOL)' },
-      { label: 'Unlock payout', value: 'Full SOL + rent reclaimed', accent: true },
+      { label: 'Control', value: 'Nobody else can touch your funds' },
+      { label: 'Weekly nudges', value: 'Optional top-up reminders' },
+      { label: 'At unlock', value: 'Full balance returned to you', accent: true },
     ],
   },
   {
     id: 'send',
     pill: 'Send & Split ₦',
-    tag: 'P2P TRANSFER & SPLIT BILL',
-    heading: 'Send to tola.skr',
-    caption: 'Saved beneficiaries & 1–12 way bill splits',
-    amount: '₦10,000',
-    subline: '7.38 USDC · Confirmed in 1.2s',
-    badge: 'Verified receipt',
+    tag: 'TRANSFERS & GROUP BILLS',
+    heading: 'Dinner Split · 4 Friends',
+    caption: 'Divide any Naira bill & share on WhatsApp',
+    amount: '₦6,000 each',
+    subline: 'From ₦24,000 total · Zero transfer fee',
+    badge: 'Free P2P',
     rows: [
-      { label: 'Beneficiary lookup', value: 'Live .skr (never cached)' },
-      { label: 'Group bills', value: 'Instant per-person QR' },
-      { label: 'Receipt', value: 'Ready to share on WhatsApp', accent: true },
+      { label: 'Send again', value: 'Saved contacts & .skr names' },
+      { label: 'Bill splitting', value: '2 to 12 friends in one tap' },
+      { label: 'Receipt', value: 'Shareable proof on WhatsApp', accent: true },
     ],
   },
   {
     id: 'safety',
-    pill: 'Safety & Tape',
-    tag: 'PRE-PAY SAFETY & TRADE TAPE',
-    heading: 'CoinGecko Token Audit',
-    caption: 'Security, whale holders & buy/sell tape',
-    amount: '92 / 100',
-    subline: 'GT Verified · 64% recent buy volume',
-    badge: 'Safe to transact',
+    pill: 'Safety Check',
+    tag: 'CHECK BEFORE YOU BUY',
+    heading: 'Token Risk Summary',
+    caption: 'Plain-English check before you spend',
+    amount: 'Safe · 92/100',
+    subline: 'Healthy liquidity & active buyer demand',
+    badge: 'Verified data',
     rows: [
-      { label: 'DEX pool liquidity', value: '₦20.6B' },
+      { label: 'Market depth', value: '₦20.6B available liquidity' },
       { label: 'Top 10 holders', value: '18.4% of supply' },
-      { label: 'Mint & freeze authority', value: 'Revoked', accent: true },
+      { label: 'Contract traps', value: 'None detected', accent: true },
     ],
   },
   {
     id: 'rwa',
-    pill: 'FX Shield & RWAs',
-    tag: 'NAIRA FX SHIELD & RWAS',
-    heading: 'US Stocks, Gold & FX',
-    caption: 'Historical 30D/90D/1Y NGN CoinGecko data',
+    pill: 'FX Shield & Gold',
+    tag: 'NAIRA FX SHIELD & MARKETS',
+    heading: 'Compare Against Naira',
+    caption: 'See 30-day, 90-day & 1-year history',
     amount: '₦3,685,000',
-    subline: 'USDC · Gold (XAUT) · SOL vs idle ₦',
-    badge: 'Live CoinGecko feed',
+    subline: 'Track US Dollars, Gold & US Stocks in ₦',
+    badge: 'Historical data',
     rows: [
-      { label: 'FX Shield windows', value: '30D · 90D · 1Y history' },
-      { label: 'Asset classes', value: 'US Stocks · ETFs · Gold' },
-      { label: 'Pricing currency', value: 'Live ₦ Naira + USD', accent: true },
+      { label: 'Simulator', value: 'Test ₦100k, ₦500k, or ₦1M' },
+      { label: 'Assets covered', value: 'USDC · Gold · SOL · US Stocks' },
+      { label: 'Transparency', value: 'Live prices, no financial hype', accent: true },
     ],
   },
   {
     id: 'watch',
-    pill: 'Price Watch',
-    tag: 'PRICE WATCH ALERT',
-    heading: 'Liquidity & NGN Guard',
-    caption: 'Background monitor with cooldowns',
-    amount: '-15% Liq',
-    subline: 'Push alert delivered to Android',
-    badge: 'Cooldown 30m',
+    pill: 'Price Alerts',
+    tag: 'SMART NAIRA ALERTS',
+    heading: 'Never Miss a Move',
+    caption: 'Quiet alerts when Naira targets hit',
+    amount: '₦85,000',
+    subline: 'Push alert delivered to your Android phone',
+    badge: 'No spam',
     rows: [
-      { label: 'Condition', value: 'Pool liquidity drop ≥ 15%' },
-      { label: 'Data source', value: 'CoinGecko Analyst API' },
-      { label: 'Action', value: 'Inspect before spending', accent: true },
+      { label: 'Alert types', value: 'Target ₦, 24h swings & drops' },
+      { label: 'Privacy', value: 'Hide balances anytime in public' },
+      { label: 'Cooldowns', value: 'You choose how often it alerts', accent: true },
     ],
   },
 ]
@@ -132,9 +132,9 @@ export function StackedShowcase() {
               <span className="text-[#7A6A58]">Every everyday flow.</span>
             </h2>
             <p className="max-w-lg text-[15px] leading-7 text-[#554B3F]">
-              Tap through the stacked cards to see how Owoda handles counter POS invoices, direct
-              P2P transfers to .skr names, CoinGecko safety audits with buy/sell tape, tokenized
-              stocks &amp; gold in Naira, and Price Watch alerts.
+              Tap through the cards to see how Owoda handles shop counter payments with voice
+              alerts, disciplined savings goals, group bill splits, plain-English token safety
+              checks, and Naira price alerts.
             </p>
 
             <div className="flex flex-wrap gap-2 pt-1">
@@ -239,7 +239,7 @@ export function StackedShowcase() {
                     </div>
 
                     <div className="mt-5 flex items-center justify-between text-[11px] text-[#59645D]">
-                      <span>Data by CoinGecko</span>
+                      <span>Live market data by CoinGecko</span>
                       <span className="font-medium text-[#0E5E45]">Tap card →</span>
                     </div>
                   </button>

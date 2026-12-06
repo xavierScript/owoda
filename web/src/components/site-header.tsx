@@ -56,7 +56,7 @@ export function SiteHeader() {
             rel="noopener noreferrer"
             className="rounded-lg bg-[#0E5E45] px-4 py-2 text-[13px] font-medium text-white transition-colors hover:bg-[#0A4B37]"
           >
-            Download APK
+            Get Android App
           </a>
         </div>
       </div>

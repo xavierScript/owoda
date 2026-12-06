@@ -7,7 +7,7 @@ import './globals.css'
 export const metadata: Metadata = {
   title: 'Owoda — Your Crypto. Your Spending. Your Naira.',
   description:
-    'A native Android Solana spending and merchant POS app built for Nigeria. Naira-first portfolio valuations, QR checkout, CoinGecko token safety checks, and Price Watch alerts.',
+    'The everyday Android crypto app built for Nigeria. Track balances in Naira, save with SafeLock and Target Save, split bills, check token safety, and accept voice-confirmed QR payments.',
 }
 
 export default function RootLayout({ children }: { children: ReactNode }) {
