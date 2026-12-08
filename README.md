@@ -2,7 +2,7 @@
 
 # Owoda — Your Crypto. Your Spending. Your Naira.
 
-**Owoda** is a native Android Solana spending, savings, and merchant POS app built for **Nigeria**, powered by **CoinGecko Analyst API** and **Solana Mobile Wallet Adapter (MWA)**.
+**Owoda** is the everyday native Android Solana spending, savings, and merchant POS app built for **Nigeria**, powered by **CoinGecko Analyst API** and **Solana Mobile Wallet Adapter (MWA)**.
 
 > **Track:** `Long Tail: Seeker Mobile Apps with CoinGecko Data`  
 > **Built From Scratch:** December 1–15, 2026 (scaffolded from `npx solana-mobile@latest create --template expo-kit-wallet`)  
