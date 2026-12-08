@@ -16,6 +16,11 @@
         "buildType": "apk"
       }
     },
+    "dapp-store": {
+      "android": {
+        "buildType": "apk"
+      }
+    },
     "production": {
       "android": {
         "buildType": "apk"

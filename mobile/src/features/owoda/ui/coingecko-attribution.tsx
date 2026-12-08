@@ -14,7 +14,9 @@ export function CoinGeckoAttribution({ observedAt }: { observedAt?: string }) {
 
   return (
     <Pressable
-      onPress={() => void Linking.openURL('https://www.coingecko.com')}
+      onPress={() =>
+        void Linking.openURL('https://www.coingecko.com?utm_source=owoda&utm_medium=referral')
+      }
       style={{
         flexDirection: 'row',
         alignItems: 'center',
@@ -32,7 +34,7 @@ export function CoinGeckoAttribution({ observedAt }: { observedAt?: string }) {
         }}
       />
       <Text style={[TABULAR_NUMS, { fontSize: 11, color: palette.muted }]}>
-        Data by{' '}
+        Data provided by{' '}
         <Text style={{ fontWeight: '600', color: palette.ink }}>CoinGecko</Text>
         {timeLabel ? ` · Updated ${timeLabel}` : ''}
       </Text>

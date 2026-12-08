@@ -1,52 +1,95 @@
+![Owoda — Your Crypto. Your Spending. Your Naira.](dapp-store/assets/banner-1200x600.png)
+
 # Owoda — Your Crypto. Your Spending. Your Naira.
 
-**Owoda** is a native Android Solana spending & merchant companion built for Nigeria, powered by **CoinGecko Analyst API** and **Solana Mobile Wallet Adapter (MWA)**.
+**Owoda** is a native Android Solana spending, savings, and merchant POS app built for **Nigeria**, powered by **CoinGecko Analyst API** and **Solana Mobile Wallet Adapter (MWA)**.
 
-One account, two seamless modes (**Buyer** ↔ **Merchant**):
-- **Buyers** see their Solana holdings and realized/unrealized PnL in **₦ Naira** (with 1-tap **Balance Privacy** masking), send ₦ to `.skr` names or **Saved Beneficiaries**, **Split Bills & Request ₦** via QR/WhatsApp, save in crypto via **Owoda Save** (**SafeLock** on-chain Anchor PDA vaults + **Target Save** goals), compare historical NGN performance in the **Naira FX Shield**, audit tokens with the **CoinGecko Token Safety Guard**, and set **Price Watch** push alerts.
-- **Merchants** create **₦ Naira** invoices without crypto math, display verifiable **Solana Pay** QR codes, hear instant **Owoda SoundBox** voice announcements when payments settle on-chain, track receipt-time ₦ vs. live crypto value, and export **RFC-4180 CSV statements**.
+> **Track:** `Long Tail: Seeker Mobile Apps with CoinGecko Data`  
+> **Built From Scratch:** December 1–15, 2026 (scaffolded from `npx solana-mobile@latest create --template expo-kit-wallet`)  
+> **Installable Android APK (v1.1.0):** `[Attach GitHub Release APK URL here after EAS build]`  
+> **3-Minute Demo Video:** `[Attach YouTube / Loom / X public URL here]`  
+> **Live Product Website:** `[Attach Vercel URL here]`  
+> **Live Devnet Anchor Program (`owoda_safelock`):** [`9b9JDAhacTsWhrXCJJoQN2dt3FfbjWtXB4qr868iktCn`](https://explorer.solana.com/address/9b9JDAhacTsWhrXCJJoQN2dt3FfbjWtXB4qr868iktCn?cluster=devnet)
 
-> **Live Devnet Anchor Program (`owoda_safelock`):** `9b9JDAhacTsWhrXCJJoQN2dt3FfbjWtXB4qr868iktCn` ([View on Solana Explorer](https://explorer.solana.com/address/9b9JDAhacTsWhrXCJJoQN2dt3FfbjWtXB4qr868iktCn?cluster=devnet))  
-> **Installable Android APK:** `[Attach GitHub Release APK URL here after EAS build]`  
-> **3-Minute Demo Video:** `[Attach YouTube / Loom / X URL here]`
+---
+
+## 60-Second Judge Quick-Test Guide
+
+1. **Install APKs:** Install the **Owoda APK** (link above) and [Solana Mobile Fake Wallet](https://github.com/solana-mobile/mobile-wallet-adapter/releases) on any Android phone or emulator (Owoda runs safely on **Solana Devnet**).
+2. **Connect & Explore Live Naira Data:** Open Owoda → finish the 4-step setup → tap **Connect Solana Wallet** (select Fake Wallet). Tap **Demo Portfolio** on Home to inspect live CoinGecko Solana Wallet Balances & PnL in `₦`, toggle the **Eye icon** for Balance Privacy, and open **Markets → Stocks & Gold** to test the **Naira FX Shield** (`30D | 90D | 1Y`).
+3. **Test On-Chain SafeLock (`owoda_safelock`):** Tap **Owoda Save** on Home → create a **1 min Demo** SafeLock vault on Devnet → tap **Locked On-Chain** early to see Solana's `Clock` guard enforce the lock (`VaultStillLocked`), wait 60s, and tap **Withdraw SOL + Rent** to reclaim full SOL + rent — or create a flexible **Target Save** goal.
+4. **Test Merchant SoundBox POS + `0.25%` Fee Split:** Flip the top pill to **Merchant** → enter `₦5,000` on the built-in POS keypad → generate QR → tap **Open Checkout** → review the **CoinGecko Token Safety Guard** and transparent **`0.25%` (cap `₦500`) POS fee** (`0%` for Verified Seeker SGT merchants) → tap **Approve & Pay** → **hear Owoda SoundBox announce the confirmed Naira payment out loud** → tap **Export CSV** on Merchant Overview.
 
 ---
 
 ## Screenshots
 
-> Add 2–4 screenshots or GIFs here before submission (Home NGN Portfolio, Camera QR Scanner + CoinGecko Safety Guard, Merchant ₦ POS QR, Markets & Price Watch).
+> Add 3–4 crisp Android screenshots here before final submission (Buyer Home ₦ + Owoda Save, SafeLock On-Chain Vault, Token Safety Guard + FX Shield, Merchant SoundBox POS).
+
+---
+
+## Why Owoda Exists (One Account, Two Modes)
+
+Nigerian crypto earners, freelancers, and small business owners hold SOL and USDC on Solana yet **live, budget, split bills, save for rent, and price goods in ₦ Naira**.
+
+- **Personal Mode (Buyer):** Live Naira balances & PnL with 1-tap **Balance Privacy (`₦ •••••`)**, **Owoda Save** (**SafeLock** on-chain timed SOL vaults + **Target Save** goals with weekly reminders), **Send in ₦** to `.skr` names or **Saved Beneficiaries**, **Split Bill & Request ₦** (`1–12` people via QR/WhatsApp), **Naira FX Shield**, **Token Safety Guard** (liquidity, top 10 whale holders, live buy/sell tape), **Tokenized US Stocks & Gold in ₦**, and **Price Watch** push alerts.
+- **Business Mode (Merchant POS):** Built-in phone-native ₦ POS keypad (zero soft keyboard), expiring **Solana Pay** QR invoices, **Owoda SoundBox** spoken Nigerian-English voice confirmation on verified on-chain settlement (eliminating fake transfer screenshots), receipt-time ₦ vs. live crypto holding accounting, and 1-tap **RFC-4180 CSV statement export**.
+
+---
+
+## Business Model & Seeker SGT Utility
+
+| Action | Fee | Custody |
+| :--- | :--- | :--- |
+| **P2P Send ₦ & Split Bill** | **Free** | Direct wallet-to-wallet |
+| **Owoda Save (SafeLock & Target Save)** | **Free** | User's own PDA / own wallet |
+| **Markets, Safety Guard & FX Shield** | **Free** | Read-only CoinGecko data |
+| **Merchant POS Settlement** | **`0.25%` (capped at `₦500`)** | Atomic 2-instruction Solana split (3–6× cheaper than Nigerian card/POS rails) |
+| **Verified Seeker (SGT) Merchants** | **`0%` POS Fee** | Server-verified SIWS + mainnet Token-2022 SGT check |
+
+---
+
+## Field Testing & Early User Feedback (Dec 2026)
+
+> Replace these placeholders after running 5-minute hands-on APK tests with 3–5 real Nigerian users before submission:
+>
+> - **Tester 1 (Freelancer / Designer):** *"[Insert real quote on Naira pricing / Split Bill / Owoda Save]"*
+> - **Tester 2 (Small Business Owner):** *"[Insert real quote on Merchant POS keypad & SoundBox voice alert]"*
+> - **Tester 3 (Solana User):** *"[Insert real quote on Token Safety Guard & Naira FX Shield]"*
+> - **Shipped from feedback:** *"[Note 1–2 real polish changes made after testing]"*
 
 ---
 
 ## How CoinGecko API Is Used
 
-All CoinGecko calls run strictly through the **Owoda Render Backend Proxy** (`api/src/services/coingecko.ts`) — **no API keys are ever bundled into the Android APK**. CoinGecko attribution is displayed across every market, portfolio, checkout, and alert screen.
+All CoinGecko calls run strictly through the **Owoda Render Backend Proxy** (`api/src/services/coingecko.ts`) — **zero API keys are ever bundled into the Android APK or committed to git**. `"Data provided by CoinGecko"` attribution linking to `coingecko.com` is displayed across all 13 screens and modals.
 
 | Product Feature | CoinGecko Endpoints Used | What It Powers in Owoda |
 | :--- | :--- | :--- |
-| **Live Naira Valuation Engine** | `GET /simple/price?vs_currencies=ngn,usd` | Real-time NGN prices for SOL, USDC, SKR, USDT, BONK, JUP and live `USD → NGN` conversion for all 51M+ SPL tokens |
+| **Live Naira Valuation Engine** | `GET /simple/price?vs_currencies=ngn,usd` | Real-time NGN prices for SOL, USDC, SKR, USDT, BONK, JUP and live `USD → NGN` conversion for 51M+ SPL tokens |
 | **Wallet Intelligence & PnL** | `GET /onchain/wallets/{address}/balances?networks=solana`<br>`GET /onchain/wallets/{address}/pnl?networks=solana`<br>`GET /onchain/networks/solana/wallets/{address}/transfers` | Full Solana portfolio holdings, realized PnL, and unrealized PnL converted into live ₦ Naira |
-| **Scan-Before-You-Buy / Pre-Pay Safety Guard** | `GET /onchain/networks/solana/tokens/{address}/info`<br>`GET /onchain/networks/solana/tokens/{address}/top_holders`<br>`GET /onchain/networks/solana/tokens/{address}/pools`<br>`GET /onchain/networks/solana/pools/{pool}/trades`<br>`GET /onchain/simple/networks/solana/token_price/{addresses}` | Evaluates `gt_verified`, `gt_score`, `mint_authority`, `freeze_authority`, `is_honeypot`, top-10 whale holders, pool liquidity, and live buy/sell trade tape in ₦ into a plain-language **SAFE / CAUTION / HIGH RISK** audit before MWA signing |
-| **Tokenized Stocks, ETFs & Gold (RWA) in ₦** | `GET /rwas/markets`<br>`GET /rwas/{id}`<br>`GET /rwas/{id}/tickers` | Surfaces tokenized US stocks, ETFs, and Gold priced live in Nigerian Naira with issuer metadata and liquidity venues |
-| **Solana Discover & NGN Charts** | `GET /coins/megafilter?asset_platform_id=solana`<br>`GET /onchain/networks/solana/trending_pools`<br>`GET /onchain/search/pools`<br>`GET /onchain/networks/solana/pools/{pool}/ohlcv/{timeframe}` | Trending Solana pools, Megafilter discovery, mint/symbol search, and `1h` / `24h` / `7d` OHLCV price charts in ₦ |
-| **Smart Price Watch Alerts** | Scheduled backend worker polling live prices & pool liquidity | Push notifications for NGN price thresholds, 24h % swings, and pool liquidity drops with per-rule cooldowns |
-| **Naira FX Shield (Historical Comparison)** | `GET /coins/{id}/market_chart?vs_currency=ngn&days=30\|90\|365` | Historical 30D / 90D / 1Y NGN value comparison for USDC, Gold (XAUT), and SOL with inline NGN sparklines and honest historical-data disclaimers |
+| **Pre-Pay Token Safety Guard** | `GET /onchain/networks/solana/tokens/{address}/info`<br>`GET /onchain/networks/solana/tokens/{address}/top_holders`<br>`GET /onchain/networks/solana/tokens/{address}/pools`<br>`GET /onchain/networks/solana/pools/{pool}/trades`<br>`GET /onchain/simple/networks/solana/token_price/{addresses}` | Evaluates `gt_verified`, `gt_score`, `mint_authority`, `freeze_authority`, `is_honeypot`, top-10 whale holders, pool liquidity, and live buy/sell trade tape in ₦ into a plain-language **SAFE / CAUTION / HIGH RISK** audit before MWA signing |
+| **Naira FX Shield (Historical)** | `GET /coins/{id}/market_chart?vs_currency=ngn&days=30\|90\|365` | Historical 30D / 90D / 1Y NGN value comparison for USDC, Gold (`XAUT`), and SOL with inline NGN sparklines and honest historical-data disclaimers |
+| **Tokenized Stocks, ETFs & Gold (RWA)** | `GET /rwas/markets`<br>`GET /rwas/{id}`<br>`GET /rwas/{id}/tickers` | Surfaces tokenized US stocks, ETFs, and Gold priced live in Nigerian Naira with issuer metadata and liquidity venues |
+| **Solana Discover & NGN Charts** | `GET /coins/megafilter?asset_platform_id=solana`<br>`GET /onchain/networks/solana/trending_pools`<br>`GET /onchain/search/pools`<br>`GET /onchain/networks/solana/pools/{pool}/ohlcv/{timeframe}` | Trending Solana pools, Megafilter discovery, mint/symbol search, and `1h` / `24h` / `7d` OHLCV charts in ₦ |
 | **Owoda Save (SafeLock & Target Save)** | `GET /simple/price?vs_currencies=ngn,usd` at deposit & live views | Values on-chain SafeLock SOL vaults in real-time ₦, locks deposit-time ₦ cost basis for Target Save goals, and computes live FX gain/loss vs. goal progress |
-| **Merchant Naira Accounting & CSV Export** | `GET /simple/price` at invoice quote, on-chain receipt, and live view | Separates invoiced ₦, receipt-time ₦ revenue, live crypto holding FX delta, and exports RFC-4180 CSV statements |
+| **Smart Price Watch Alerts** | Scheduled backend worker polling live prices & pool liquidity | Push notifications for NGN price targets, 24h % swings, and pool liquidity drops with per-rule cooldowns |
+| **Merchant Naira Accounting & CSV** | `GET /simple/price` at invoice quote, on-chain receipt, and live view | Separates invoiced ₦, receipt-time ₦ revenue, live crypto holding FX delta, and exports RFC-4180 CSV statements |
 
 ---
 
 ## How Solana Mobile Is Used
 
 - **Official Solana Mobile Template**: Scaffolded directly with `npx solana-mobile@latest create mobile --template expo-kit-wallet` (`@solana/kit` + `@wallet-ui/react-native-kit` + Uniwind).
-- **Mobile Wallet Adapter (MWA)**: Native Android wallet connection, Sign-in-with-Solana (`signIn`), and transaction signing (`signAndSendTransactionMessageWithSigners`) tested with Fake Wallet and Solana mobile wallets.
-- **Solana Pay Checkout & On-Chain Verification**: Merchant QR codes encode standard `solana:` URIs with unique 32-byte `reference` public keys and `owoda:<invoiceId>` memos. Payments support both native **SOL** and **SPL tokens (USDC / SKR)** with idempotent ATA creation, fee solvency checks, on-chain blockhash confirmation, and backend replay protection.
-- **Seeker Ecosystem Support**:
-  - **Seeker Genesis Token (SGT)**: Full two-step server-side verification (`POST /api/seeker/siws/nonce` + `POST /api/seeker/siws/verify` using `@solana/wallet-standard-util` & `@solana-mobile/skr-genesis-token`) awarding a **Verified Seeker** badge on Profile & Merchant checkout.
-  - **`.skr` Seeker Domains**: Live mainnet forward & reverse resolution via `@solana-mobile/skr-domain` (forward payment lookups are never cached).
-  - **`SKR` Token**: First-class tracked, charted, safety-checked, and accepted payment asset (`SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3`).
-- **On-Chain Anchor SafeLock Program (`owoda_safelock`)**: Non-custodial time-locked SOL savings PDA program deployed on Solana Devnet (`9b9JDAhacTsWhrXCJJoQN2dt3FfbjWtXB4qr868iktCn`, IDL published on-chain). Supports `create_lock`, `deposit_lock`, and `withdraw_lock` with on-chain `Clock` enforcement (`VaultStillLocked` error `6004`), `1 min` Demo Lock + `7d / 30d / 90d / 180d` lockups, and full SOL + rent reclaim on PDA close via pure `@solana/kit` instructions.
-- **Phone-Native Hardware**: Live Android Camera QR Scanner (`expo-camera`), **Owoda SoundBox** spoken Naira payment alerts (`expo-speech`), Haptics (`expo-haptics`), Native Push & Weekly Savings Reminder Notifications (`expo-notifications`), and Android Share Sheet receipts & CSV statements.
+- **Mobile Wallet Adapter (MWA)**: Native Android wallet connection, Sign-in-with-Solana (`signIn`), and transaction signing (`signAndSendTransactionMessageWithSigners`) tested on real Android hardware and Fake Wallet.
+- **Custom On-Chain Anchor Program (`owoda_safelock`)**: Non-custodial Anchor 1.2.2 time-locked SOL savings PDA program deployed and verified end-to-end on Solana Devnet ([`9b9JDAhacTsWhrXCJJoQN2dt3FfbjWtXB4qr868iktCn`](https://explorer.solana.com/address/9b9JDAhacTsWhrXCJJoQN2dt3FfbjWtXB4qr868iktCn?cluster=devnet), on-chain IDL `EHKtKLwrbFXuLsBjadxjLeqQwi6NijaDNK3oSVeEUrM8`). Pure `@solana/kit` mobile client builds `create_lock`, `deposit_lock`, and `withdraw_lock` instructions with on-chain `Clock` enforcement (`VaultStillLocked` error `6004`) and full SOL + rent reclaim on PDA close.
+- **Solana Pay Checkout & Atomic Settlement**: Merchant QR codes encode standard `solana:` URIs with unique 32-byte `reference` public keys and `owoda:<invoiceId>` memos. Checkout atomically settles merchant net + `0.25%` (cap `₦500`) POS micro-fee (`0%` if SGT-verified) in a single transaction with idempotent ATA creation, fee solvency checks, and backend replay protection.
+- **All 3 Seeker Ecosystem Integrations**:
+  - **Seeker Genesis Token (SGT)**: Server-side SIWS + mainnet Token-2022 SGT check (`@solana/wallet-standard-util` & `@solana-mobile/skr-genesis-token`) awarding the **Verified Seeker** badge and **`0%` Merchant POS fee waiver**.
+  - **`.skr` Seeker Domains**: Live non-cached mainnet forward resolution + cached reverse resolution via `@solana-mobile/skr-domain`.
+  - **`SKR` Token**: Native tracked, charted, and safety-audited asset (`SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3`).
+- **Phone-Only Native Hardware**: Live Android Camera QR Scanner (`expo-camera`), **Owoda SoundBox** spoken Naira confirmations (`expo-speech`), Haptics (`expo-haptics`), Push & Weekly Savings Reminders (`expo-notifications`), and Android Share Sheet receipts & CSV export.
+- **Solana dApp Store Ready**: Dedicated `dapp-store` APK build profile in [mobile/eas.json](mobile/eas.json), publishing guide & store copy in [dapp-store/README.md](dapp-store/README.md), store icon & 1200×600 feature banner in `dapp-store/assets/`, and live Privacy Policy in `web/`.
 
 ---
 
@@ -57,7 +100,8 @@ owoda/
 ├── api/                        # Node.js + Fastify + Prisma (PostgreSQL) CoinGecko proxy, savings & payment verifier
 ├── mobile/                     # Native Android app (Expo + React Native + @solana/kit + MWA)
 ├── programs/owoda_safelock/    # Anchor 1.2.2 non-custodial time-locked SOL savings program + IDL + Devnet E2E test
-├── web/                        # Public-facing Next.js product & about website (deployed on Vercel)
+├── dapp-store/                 # Solana dApp Store submission pack (store copy, CLI commands, icon & 1200x600 banner)
+├── web/                        # Public-facing Next.js product, about & privacy website (deployed on Vercel)
 └── render.yaml                 # One-click Render Blueprint (API + Managed PostgreSQL)
 ```
 
@@ -69,8 +113,8 @@ owoda/
 
 1. Push this repository to GitHub.
 2. In the [Render Dashboard](https://dashboard.render.com), choose **New → Blueprint** and select your repo (`render.yaml` provisions both `owoda-api` and `owoda-db` PostgreSQL automatically).
-3. In the `owoda-api` service environment settings, set your secret **`COINGECKO_API_KEY`** (never commit it to git).
-4. Verify live health at `https://<your-render-service>.onrender.com/health`.
+3. In `owoda-api` environment settings, set your secret **`COINGECKO_API_KEY`** (never commit it to git).
+4. Verify live health at `https://<your-render-service>.onrender.com/health`. *(Tip: add a free 5-minute uptime ping on `/health` during judging so Render never cold-starts.)*
 
 ### 2. Run Backend Locally
 
@@ -83,7 +127,7 @@ npm run db:push
 npm run dev
 ```
 
-### 3. Build Installable Android APK (Cloud via EAS — No Local Android Studio Needed)
+### 3. Build Installable Android APK (Cloud via EAS)
 
 ```bash
 cd mobile
@@ -91,29 +135,16 @@ cp .env.example .env
 # Set EXPO_PUBLIC_API_URL=https://<your-render-service>.onrender.com in mobile/.env
 npm install
 npx eas-cli login
+# Standalone APK for judges & testers:
 npx eas-cli build --platform android --profile preview
+# Signed APK for Solana dApp Store submission:
+npx eas-cli build --platform android --profile dapp-store
 ```
-
-Or build locally if Android SDK & JDK are installed:
-
-```bash
-cd mobile
-npm run android
-```
-
-### 4. Testing with Fake Wallet (For Judges)
-
-1. Install the Owoda APK and the [Solana Mobile Fake Wallet APK](https://github.com/solana-mobile/mobile-wallet-adapter/releases) on any Android device or emulator.
-2. Open **Owoda** (defaults to **Solana Devnet** for safe testing) and tap **Connect Solana Wallet** → select **Fake Wallet**.
-3. Tap **Preview Mainnet PnL** on Home to inspect live CoinGecko Solana Wallet Balances & PnL in ₦ Naira even on a brand-new Devnet Fake Wallet.
-4. Switch the top pill to **Merchant**, create a `₦5,000` SOL invoice QR, tap **Open Checkout** (or scan from another phone), review the **CoinGecko Safety Guard**, and tap **Approve & Pay** to complete an end-to-end MWA Devnet transaction, hear the **Owoda SoundBox** voice confirmation, and export a **CSV Statement**.
-5. Open **Owoda Save** from Buyer Home to create a **1-minute Demo SafeLock** on Solana Devnet, watch the on-chain countdown enforce the lock, then tap **Withdraw SOL + Rent** to reclaim full SOL + rent — or create a **Target Save** goal with live CoinGecko FX tracking.
-6. Open **Markets → Stocks & Gold** to test the **Naira FX Shield** (`30D | 90D | 1Y`) and **Markets → Watch** to evaluate live CoinGecko NGN & Liquidity Drop alerts.
 
 ---
 
-## Post-Hackathon Roadmap
+## Responsible Mainnet Roadmap
 
-- **Phase 2**: Regulated NGN bank off-ramp integration (Yellow Card KYB/partner onboarding) for direct merchant bank settlements.
-- **Phase 3**: Multi-token checkout via Jupiter swap routing (buyer spends any SPL token, merchant settles in USDC).
-- **Phase 4**: Solana dApp Store submission, NFC tap-to-pay, and multi-chain wallet expansion.
+- **Current Release (`v1.1` Devnet Preview):** Live CoinGecko market data, FX Shield, RWAs, Safety Guard, and Price Watch run on live real-world data today; transactions and `owoda_safelock` run on Solana Devnet pending an independent security audit and immutable freeze (`--final`).
+- **Next:** Independent smart-contract audit for `owoda_safelock`, Mainnet launch, and regulated NGN bank payouts via licensed Nigerian fiat partners (e.g., Yellow Card).
+- **Future:** Jupiter-routed "pay with any SPL token, settle in USDC" checkout and full Solana dApp Store launch across Nigeria.
