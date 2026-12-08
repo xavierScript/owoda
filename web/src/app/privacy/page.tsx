@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 
 export const metadata: Metadata = {
-  title: 'Privacy Policy — Owoda',
+  title: 'Privacy Policy',
   description: 'Plain-language privacy policy for the Owoda Android app and API.',
 }
 

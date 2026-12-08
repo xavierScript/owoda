@@ -2,10 +2,7 @@ import Link from 'next/link'
 import { FeatureMarquee } from '@/components/feature-marquee'
 import { BuyerPhonePreview } from '@/components/phone-previews'
 import { StackedShowcase } from '@/components/stacked-showcase'
-
-const APK_RELEASE_URL =
-  process.env.NEXT_PUBLIC_APK_URL || 'https://github.com/your-org/owoda/releases/latest'
-const GITHUB_REPO_URL = process.env.NEXT_PUBLIC_GITHUB_URL || 'https://github.com/your-org/owoda'
+import { APK_RELEASE_URL, GITHUB_REPO_URL } from '@/lib/links'
 
 export default function HomePage() {
   return (
@@ -24,9 +21,9 @@ export default function HomePage() {
 
             <p className="max-w-xl text-[15px] leading-7 text-[#59645D] sm:text-[17px] sm:leading-[1.65]">
               Owoda is the everyday Android app built for Nigeria. See what your crypto is worth in
-              Naira, set aside savings with SafeLock &amp; Target Save, split bills with friends,
-              check if a token is safe before buying, and hear instant voice alerts at your shop
-              counter.
+              Naira, save with SafeLock &amp; Target Save, split bills with friends, check if a
+              token is safe before buying, and run a voice-confirmed shop POS with live sales
+              analytics.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -72,7 +69,7 @@ export default function HomePage() {
       <FeatureMarquee />
 
       {/* 01 / Made For Your Everyday — Sage & Warm Sand Split Feature Cards */}
-      <section id="modes" className="mx-auto max-w-7xl px-6 pb-10 pt-16 sm:px-10 sm:pt-20 lg:px-14">
+      <section id="modes" className="mx-auto max-w-7xl scroll-mt-20 px-6 pb-10 pt-16 sm:px-10 sm:pt-20 lg:px-14">
         <div className="max-w-2xl space-y-2.5">
           <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#59645D]">
             01 / MADE FOR YOUR EVERYDAY
@@ -163,8 +160,8 @@ export default function HomePage() {
               </h3>
               <p className="max-w-md text-[14px] leading-6 text-[#5B5043]">
                 Type any Naira amount on a fast counter keypad and show a QR code. Owoda confirms
-                payment directly on the network, announces it out loud via SoundBox, and exports
-                clean CSV statements.
+                payment directly on Solana, announces it out loud via SoundBox, tracks 7-day sales
+                analytics &amp; token mix, and exports clean CSV statements.
               </p>
             </div>
 
@@ -183,10 +180,10 @@ export default function HomePage() {
 
                 <div className="mt-4 flex flex-wrap gap-2">
                   <span className="rounded-lg border border-[#E8EAE4] bg-[#FAF9F6] px-2.5 py-1 text-[11px] font-medium text-[#141A16]">
-                    USDC
+                    USDC / SOL
                   </span>
                   <span className="rounded-lg border border-[#E8EAE4] bg-[#FAF9F6] px-2.5 py-1 text-[11px] font-medium text-[#141A16]">
-                    SOL
+                    7-Day Chart
                   </span>
                   <span className="rounded-lg border border-[#E8EAE4] bg-[#FAF9F6] px-2.5 py-1 text-[11px] font-medium text-[#141A16]">
                     CSV Export
@@ -215,7 +212,7 @@ export default function HomePage() {
       </section>
 
       {/* 4-Column Illustrated Everyday Feature Grid */}
-      <section id="everyday" className="mx-auto max-w-7xl px-6 py-12 sm:px-10 lg:px-14">
+      <section id="everyday" className="mx-auto max-w-7xl scroll-mt-20 px-6 py-12 sm:px-10 lg:px-14">
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {/* Card 1: Owoda Save */}
           <div className="flex flex-col justify-between">
@@ -236,10 +233,13 @@ export default function HomePage() {
                 goals with weekly reminders.
               </p>
             </div>
-            <div className="mt-5 flex items-center justify-between border-t border-[#E8EAE4] pt-3.5 text-xs font-medium text-[#0E5E45]">
+            <Link
+              href="/#inside"
+              className="mt-5 flex items-center justify-between border-t border-[#E8EAE4] pt-3.5 text-xs font-medium text-[#0E5E45] hover:underline"
+            >
               <span>SafeLock &amp; Target Save</span>
               <span>→</span>
-            </div>
+            </Link>
           </div>
 
           {/* Card 2: FX Shield, Stocks & Gold */}
@@ -262,10 +262,13 @@ export default function HomePage() {
                 Gold, and US Stocks priced in ₦.
               </p>
             </div>
-            <div className="mt-5 flex items-center justify-between border-t border-[#E8EAE4] pt-3.5 text-xs font-medium text-[#0E5E45]">
+            <Link
+              href="/#inside"
+              className="mt-5 flex items-center justify-between border-t border-[#E8EAE4] pt-3.5 text-xs font-medium text-[#0E5E45] hover:underline"
+            >
               <span>FX Shield &amp; Markets</span>
               <span>→</span>
-            </div>
+            </Link>
           </div>
 
           {/* Card 3: Token Safety Check */}
@@ -291,10 +294,13 @@ export default function HomePage() {
                 real buying vs. selling pressure in ₦.
               </p>
             </div>
-            <div className="mt-5 flex items-center justify-between border-t border-[#E8EAE4] pt-3.5 text-xs font-medium text-[#0E5E45]">
+            <Link
+              href="/#inside"
+              className="mt-5 flex items-center justify-between border-t border-[#E8EAE4] pt-3.5 text-xs font-medium text-[#0E5E45] hover:underline"
+            >
               <span>Pre-pay Safety Check</span>
               <span>→</span>
-            </div>
+            </Link>
           </div>
 
           {/* Card 4: Split Bills & Saved Contacts */}
@@ -317,10 +323,13 @@ export default function HomePage() {
                 nicknames, and send in Naira in seconds.
               </p>
             </div>
-            <div className="mt-5 flex items-center justify-between border-t border-[#E8EAE4] pt-3.5 text-xs font-medium text-[#0E5E45]">
+            <Link
+              href="/#inside"
+              className="mt-5 flex items-center justify-between border-t border-[#E8EAE4] pt-3.5 text-xs font-medium text-[#0E5E45] hover:underline"
+            >
               <span>Split ₦ &amp; Saved Contacts</span>
               <span>→</span>
-            </div>
+            </Link>
           </div>
         </div>
       </section>
@@ -329,7 +338,7 @@ export default function HomePage() {
       <StackedShowcase />
 
       {/* How a payment works */}
-      <section id="how-it-works" className="mx-auto max-w-7xl px-6 py-14 sm:px-10 lg:px-14">
+      <section id="how-it-works" className="mx-auto max-w-7xl scroll-mt-20 px-6 py-14 sm:px-10 lg:px-14">
         <div className="max-w-2xl space-y-2">
           <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#0E5E45]">
             03 / HOW IT WORKS
@@ -372,7 +381,7 @@ export default function HomePage() {
       </section>
 
       {/* Transparent Pricing & Built for Trust */}
-      <section id="coingecko" className="border-t border-[#E8EAE4] bg-white">
+      <section id="pricing" className="scroll-mt-20 border-t border-[#E8EAE4] bg-white">
         <div className="mx-auto max-w-7xl px-6 py-16 sm:px-10 sm:py-20 lg:px-14">
           <div className="grid gap-14 lg:grid-cols-2">
             <div className="space-y-4">
@@ -430,12 +439,14 @@ export default function HomePage() {
                   icon on Home or Activity to hide every Naira figure when someone is next to you.
                 </li>
                 <li className="py-3.5 text-[#59645D]">
-                  <span className="font-medium text-[#141A16]">Spoken counter alerts:</span> Built-in
-                  SoundBox announces verified payments out loud—no extra POS hardware to buy.
+                  <span className="font-medium text-[#141A16]">Spoken counter alerts &amp; analytics:</span>{' '}
+                  Built-in SoundBox announces verified payments out loud, while Sales Analytics
+                  tracks 7-day Naira volume, token mix, and net take-home.
                 </li>
                 <li className="py-3.5 text-[#59645D]">
-                  <span className="font-medium text-[#141A16]">Seeker ready:</span> Recognizes .skr
-                  usernames and rewards verified Seeker phone owners with zero POS fees.
+                  <span className="font-medium text-[#141A16]">Seeker ready:</span> Resolves live
+                  .skr usernames and is built to official Solana Mobile SDK spec so verified Seeker
+                  merchants pay 0% POS fees.
                 </li>
               </ul>
             </div>
@@ -443,15 +454,15 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Honest current status & roadmap */}
-      <section className="mx-auto max-w-7xl px-6 py-16 sm:px-10 sm:py-20 lg:px-14">
+      {/* Honest current status & Coming Soon roadmap */}
+      <section id="roadmap" className="mx-auto max-w-7xl scroll-mt-20 px-6 py-16 sm:px-10 sm:py-20 lg:px-14">
         <div className="rounded-[28px] border border-[#E8EAE4] bg-white p-8 sm:p-12">
           <div className="max-w-2xl space-y-2">
             <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#0E5E45]">
-              Where Owoda is today
+              Where Owoda is today &amp; coming soon
             </p>
             <h2 className="text-2xl font-semibold tracking-[-0.025em] text-[#141A16] sm:text-[30px]">
-              Try the full Android app today. Audited Mainnet next.
+              Try the full Android app today. Everyday bills &amp; audited Mainnet next.
             </h2>
             <p className="text-sm leading-6 text-[#59645D]">
               We believe in radical honesty: live Naira rates, FX Shield, token safety checks, and
@@ -460,38 +471,50 @@ export default function HomePage() {
             </p>
           </div>
 
-          <div className="mt-8 grid gap-6 md:grid-cols-3">
+          <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             <div className="border-t-2 border-[#0E5E45] pt-4">
               <p className="text-xs font-medium text-[#0E5E45]">Available now (v1.1 Preview)</p>
               <p className="mt-1.5 text-sm font-medium text-[#141A16]">
-                Full Android App &amp; Live Naira Markets
+                Full Android App &amp; Sales Analytics
               </p>
               <p className="mt-1 text-xs leading-5 text-[#59645D]">
                 Live Naira rates, FX Shield, Stocks &amp; Gold, Token Safety Guard, Price Alerts,
-                Balance Privacy, Split Bills, SoundBox POS, CSV export, and Devnet SafeLock &amp;
-                Target Save.
-              </p>
-            </div>
-
-            <div className="border-t-2 border-[#E8EAE4] pt-4">
-              <p className="text-xs font-medium text-[#59645D]">Next</p>
-              <p className="mt-1.5 text-sm font-medium text-[#141A16]">
-                Security Audit &amp; Direct Naira Bank Payouts
-              </p>
-              <p className="mt-1 text-xs leading-5 text-[#59645D]">
-                Independent security audit before Mainnet SafeLock launch, plus direct bank payouts
-                through licensed Nigerian fiat partners with clear upfront rates.
+                Balance Privacy, Split Bills, SoundBox POS, 7-day Sales Analytics, CSV export, and
+                Devnet SafeLock &amp; Target Save.
               </p>
             </div>
 
             <div className="border-t-2 border-[#E8EAE4] pt-4">
               <p className="text-xs font-medium text-[#59645D]">Coming soon</p>
               <p className="mt-1.5 text-sm font-medium text-[#141A16]">
+                Everyday Nigerian Bills &amp; Yellowstone
+              </p>
+              <p className="mt-1 text-xs leading-5 text-[#59645D]">
+                Spend crypto directly for airtime, mobile data, electricity meter tokens, and cable
+                TV in ₦, backed by Yellowstone gRPC streaming for sub-second counter confirmation.
+              </p>
+            </div>
+
+            <div className="border-t-2 border-[#E8EAE4] pt-4">
+              <p className="text-xs font-medium text-[#59645D]">Coming soon</p>
+              <p className="mt-1.5 text-sm font-medium text-[#141A16]">
+                Tiered KYC &amp; Naira Bank Payouts
+              </p>
+              <p className="mt-1 text-xs leading-5 text-[#59645D]">
+                Optional NIN/BVN tiers for higher business limits and direct Nigerian bank payouts
+                via licensed fiat partners (e.g. Yellow Card), plus an independent SafeLock audit
+                for Mainnet.
+              </p>
+            </div>
+
+            <div className="border-t-2 border-[#E8EAE4] pt-4">
+              <p className="text-xs font-medium text-[#59645D]">Future</p>
+              <p className="mt-1.5 text-sm font-medium text-[#141A16]">
                 Pay With Any Token &amp; dApp Store
               </p>
               <p className="mt-1 text-xs leading-5 text-[#59645D]">
-                Let customers pay with any token they hold while merchants automatically receive
-                stable US Dollars, plus full Solana dApp Store launch.
+                Let customers pay with any Solana token while merchants settle in stable US Dollars
+                automatically, alongside full Solana dApp Store rollout across Nigeria.
               </p>
             </div>
           </div>

@@ -6,6 +6,7 @@ const ITEMS = [
   { label: 'Your crypto priced in Naira', tag: 'NGN' },
   { label: 'SafeLock & Target Save', tag: 'Save' },
   { label: 'Voice-confirmed POS alerts', tag: 'SoundBox' },
+  { label: '7-day merchant sales analytics', tag: 'Analytics' },
   { label: 'Compare USDC, Gold & SOL vs ₦', tag: 'FX Shield' },
   { label: 'Split bills & request in ₦', tag: 'Split' },
   { label: 'Send ₦ to .skr names & contacts', tag: null },

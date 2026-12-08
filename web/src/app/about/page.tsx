@@ -1,8 +1,9 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { SAFELOCK_EXPLORER_URL } from '@/lib/links'
 
 export const metadata: Metadata = {
-  title: 'About Owoda — Naira-First Crypto Spending, Saving & Shop POS',
+  title: 'About Owoda',
   description:
     'The story behind Owoda, why Nigerian crypto users and merchants need Naira-first tools, and how we keep your money strictly in your own wallet.',
 }
@@ -92,22 +93,22 @@ export default function AboutPage() {
               {
                 label: 'Android App',
                 value:
-                  'Native Android app built on Solana Mobile Wallet Adapter and @solana/kit, with on-device QR scanning, spoken SoundBox alerts, balance privacy, and weekly savings reminders.',
+                  'Native Android app built on Solana Mobile Wallet Adapter and @solana/kit, with on-device QR scanning, spoken SoundBox alerts, 7-day Merchant Sales Analytics, balance privacy, and weekly savings reminders.',
               },
               {
                 label: 'Savings Vaults',
                 value:
-                  'Target Save uses native Solana transfers with live Naira goal tracking. SafeLock uses a non-custodial time-locked Solana program deployed and verified on Devnet pending Mainnet audit.',
+                  'Target Save uses native Solana transfers with live Naira goal tracking. SafeLock uses a modular non-custodial time-locked Anchor program deployed and verified on Devnet pending Mainnet audit.',
               },
               {
                 label: 'Market Data',
                 value:
-                  'Powered by CoinGecko via our secure server proxy—driving live Naira rates, historical Naira FX Shield comparisons, US stocks & gold in ₦, token safety audits, and Price Watch alerts.',
+                  'Data provided by CoinGecko via our secure server proxy (zero API keys in the APK)—driving live Naira rates, historical Naira FX Shield comparisons, US stocks & gold in ₦, token safety audits, and Price Watch alerts.',
               },
               {
-                label: 'Seeker Support',
+                label: 'Seeker & Testing',
                 value:
-                  'Includes .skr username resolution and server-verified Seeker Genesis Token ownership, unlocking 0% merchant POS fees.',
+                  'Tested end-to-end on standard Android hardware + Solana Mobile Fake Wallet. Live SKR pricing, live mainnet .skr username resolution, and the server-side SIWS + Token-2022 SGT check run live on our backend, ready for any Seeker device to unlock 0% merchant POS fees in one tap.',
               },
             ].map((row) => (
               <div key={row.label} className="grid gap-1 px-5 py-4 sm:grid-cols-4 sm:gap-4">
@@ -116,6 +117,18 @@ export default function AboutPage() {
               </div>
             ))}
           </div>
+          <p className="text-xs text-[#59645D]">
+            Verify the live Devnet SafeLock program on{' '}
+            <a
+              href={SAFELOCK_EXPLORER_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-[#0E5E45] hover:underline"
+            >
+              Solana Explorer ↗
+            </a>
+            .
+          </p>
         </section>
 
         <div className="flex items-center justify-between border-t border-[#E8EAE4] pt-8">

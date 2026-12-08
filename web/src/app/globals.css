@@ -24,10 +24,16 @@ html {
 body {
   background-color: var(--canvas);
   color: var(--ink);
-  font-family: var(--font-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   font-weight: 400;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+}
+
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .tabular {
@@ -46,11 +52,20 @@ body {
 .animate-owoda-marquee {
   display: flex;
   width: max-content;
-  animation: owoda-marquee 32s linear infinite;
+  animation: owoda-marquee 34s linear infinite;
 }
 
 .animate-owoda-marquee.paused {
   animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-owoda-marquee {
+    animation: none;
+  }
 }
 
 .receipt-zigzag {

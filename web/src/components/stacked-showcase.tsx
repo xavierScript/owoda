@@ -25,8 +25,8 @@ const DECK: DeckCard[] = [
     subline: 'Spoken voice alert: "Payment received!"',
     badge: 'Confirmed',
     rows: [
-      { label: 'Settlement speed', value: 'Instant, direct to wallet' },
-      { label: 'POS fee', value: '0.25% (cap ₦500) · 0% Seeker' },
+      { label: 'Settlement & fee', value: '0.25% (cap ₦500) · 0% Seeker' },
+      { label: 'Sales analytics', value: '7-day Naira chart & token mix' },
       { label: 'Bookkeeping', value: '1-tap CSV statement export', accent: true },
     ],
   },
@@ -119,7 +119,7 @@ export function StackedShowcase() {
   }
 
   return (
-    <section className="mx-auto max-w-7xl px-6 py-16 sm:px-10 lg:px-14">
+    <section id="inside" className="mx-auto max-w-7xl scroll-mt-20 px-6 py-16 sm:px-10 lg:px-14">
       <div className="overflow-hidden rounded-[28px] bg-[#EDE1D1] px-7 py-12 sm:px-12 sm:py-16">
         <div className="grid items-center gap-12 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-6">
@@ -177,12 +177,12 @@ export function StackedShowcase() {
             </div>
           </div>
 
-          <div className="lg:col-span-6">
+          <div className="px-2 lg:col-span-6 lg:px-0">
             <div className="relative mx-auto h-[378px] w-full max-w-[420px]">
               {DECK.map((card, idx) => {
                 const offset = (idx - active + DECK.length) % DECK.length
                 const isFront = offset === 0
-                const translateX = offset === 0 ? 0 : offset === 1 ? 18 : offset === 2 ? -18 : 8
+                const translateX = offset === 0 ? 0 : offset === 1 ? 12 : offset === 2 ? -12 : 6
                 const translateY = Math.min(offset * 11, 36)
                 const rotate = offset === 0 ? -1 : offset === 1 ? 3.5 : offset === 2 ? -4 : 1.5
                 const scale = Math.max(0.86, 1 - offset * 0.035)
@@ -239,7 +239,7 @@ export function StackedShowcase() {
                     </div>
 
                     <div className="mt-5 flex items-center justify-between text-[11px] text-[#59645D]">
-                      <span>Live market data by CoinGecko</span>
+                      <span>Data provided by CoinGecko</span>
                       <span className="font-medium text-[#0E5E45]">Tap card →</span>
                     </div>
                   </button>

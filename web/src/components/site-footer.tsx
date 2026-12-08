@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { COINGECKO_REFERRAL_URL, GITHUB_REPO_URL } from '@/lib/links'
 
 export function SiteFooter() {
   return (
@@ -13,8 +14,8 @@ export function SiteFooter() {
               <span className="text-[15px] font-semibold tracking-tight text-[#141A16]">Owoda</span>
             </div>
             <p className="max-w-xs text-xs leading-5 text-[#59645D]">
-              Everyday crypto spending, savings, and shop counter payments priced in Naira for
-              people and businesses across Nigeria.
+              Everyday crypto spending, disciplined savings, and voice-confirmed shop counter
+              payments priced in Naira for people and businesses across Nigeria.
             </p>
           </div>
 
@@ -32,13 +33,13 @@ export function SiteFooter() {
                 </Link>
               </li>
               <li>
-                <Link href="/#coingecko" className="hover:text-[#141A16]">
+                <Link href="/#pricing" className="hover:text-[#141A16]">
                   Pricing &amp; fees
                 </Link>
               </li>
               <li>
-                <Link href="/#solana-mobile" className="hover:text-[#141A16]">
-                  Trust &amp; Seeker perks
+                <Link href="/#roadmap" className="hover:text-[#141A16]">
+                  Coming soon &amp; roadmap
                 </Link>
               </li>
             </ul>
@@ -59,12 +60,22 @@ export function SiteFooter() {
               </li>
               <li>
                 <a
-                  href="https://www.coingecko.com"
+                  href={GITHUB_REPO_URL}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="hover:text-[#141A16]"
                 >
-                  Market data by CoinGecko
+                  Open source on GitHub
+                </a>
+              </li>
+              <li>
+                <a
+                  href={COINGECKO_REFERRAL_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-[#141A16]"
+                >
+                  Data provided by CoinGecko
                 </a>
               </li>
             </ul>
@@ -74,14 +85,14 @@ export function SiteFooter() {
         <div className="mt-10 flex flex-col items-start justify-between gap-3 border-t border-[#E8EAE4] pt-6 text-[11px] text-[#59645D] sm:flex-row sm:items-center">
           <p>© {new Date().getFullYear()} Owoda. Self-custody app — never holds your keys or funds.</p>
           <a
-            href="https://www.coingecko.com"
+            href={COINGECKO_REFERRAL_URL}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1.5 text-[#59645D] hover:text-[#141A16]"
           >
             <span className="h-1.5 w-1.5 rounded-full bg-[#0E5E45]" />
             <span>
-              Data by <span className="font-medium text-[#141A16]">CoinGecko</span>
+              Data provided by <span className="font-medium text-[#141A16]">CoinGecko</span>
             </span>
           </a>
         </div>
