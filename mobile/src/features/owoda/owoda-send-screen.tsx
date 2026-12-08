@@ -31,7 +31,7 @@ import {
 } from './data-access/use-owoda-queries'
 import { CoinGeckoAttribution } from './ui/coingecko-attribution'
 import { NairaAmount } from './ui/naira-amount'
-import { OWODA_COLORS, TABULAR_NUMS } from './ui/owoda-tokens'
+import { OWODA_COLORS, PRESS_FEEDBACK, TABULAR_NUMS } from './ui/owoda-tokens'
 import { executeDirectTransfer } from './util/execute-direct-transfer'
 import { formatNgn } from './util/format-ngn'
 import { triggerLocalNotification } from './util/register-push-notifications'
@@ -156,7 +156,7 @@ export function OwodaSendScreen() {
     const formattedQty = (Number(rawBig) / factor).toFixed(Math.min(tokenRate.decimals, 6)).replace(/\.?0+$/, '')
 
     setSending(true)
-    setStage('Opening Mobile Wallet Adapter for approval...')
+    setStage('Opening your wallet for approval...')
     try {
       const signature = await executeDirectTransfer({
         account,
@@ -546,7 +546,7 @@ export function OwodaSendScreen() {
                 }}
               >
                 <Text style={{ fontSize: 11, fontWeight: '700', color: palette.accent }}>
-                  Live Mainnet Resolution: {resolvedRecipient.skrDomain}
+                  Verified .skr address: {resolvedRecipient.skrDomain}
                 </Text>
                 <Text style={{ fontFamily: 'monospace', fontSize: 11, color: palette.ink, marginTop: 2 }}>
                   {resolvedRecipient.address}
@@ -672,15 +672,18 @@ export function OwodaSendScreen() {
             <Pressable
               disabled={sending || !recipientInput.trim() || parsedNgn <= 0}
               onPress={() => void handleSend()}
-              style={{
-                backgroundColor: recipientInput.trim() && parsedNgn > 0 ? palette.accent : palette.hairline,
-                borderRadius: 16,
-                paddingVertical: 16,
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 8,
-              }}
+              style={({ pressed }) => [
+                {
+                  backgroundColor: recipientInput.trim() && parsedNgn > 0 ? palette.accent : palette.hairline,
+                  borderRadius: 16,
+                  paddingVertical: 16,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 8,
+                },
+                pressed && PRESS_FEEDBACK,
+              ]}
             >
               {sending ? (
                 <ActivityIndicator color="#FFFFFF" />
@@ -695,7 +698,7 @@ export function OwodaSendScreen() {
               <Text style={{ fontSize: 12, color: palette.accent, textAlign: 'center' }}>{stage}</Text>
             ) : (
               <Text style={{ fontSize: 11, color: palette.muted, textAlign: 'center' }}>
-                Solana {clusterMode} · Signed directly in your MWA wallet
+                Solana {clusterMode} · Approved directly in your wallet
               </Text>
             )}
           </View>

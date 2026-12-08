@@ -2,11 +2,12 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import * as Haptics from 'expo-haptics'
 import { useState } from 'react'
 import { KeyboardAvoidingView, Modal, Platform, Pressable, Text, TextInput, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTheme } from '@/features/shell/data-access/use-theme'
 import { useCoreMarketRates, useRwaMarkets } from '../data-access/use-owoda-queries'
 import { formatNgn, formatTokenQty } from '../util/format-ngn'
 import { CoinGeckoAttribution } from './coingecko-attribution'
-import { OWODA_COLORS, TABULAR_NUMS } from './owoda-tokens'
+import { OWODA_COLORS, PRESS_FEEDBACK, TABULAR_NUMS } from './owoda-tokens'
 import { TokenAvatar } from './token-avatar'
 
 const PRESET_NAIRA = [5000, 25000, 100000, 500000]
@@ -20,6 +21,7 @@ export function NairaConverterModal({
 }) {
   const { isDark } = useTheme()
   const palette = isDark ? OWODA_COLORS.dark : OWODA_COLORS.light
+  const insets = useSafeAreaInsets()
   const [ngnInput, setNgnInput] = useState('50000')
 
   const ratesQuery = useCoreMarketRates()
@@ -44,7 +46,7 @@ export function NairaConverterModal({
           {
             key: goldRwa.id,
             symbol: goldRwa.symbol || 'GOLD',
-            name: `${goldRwa.name} (RWA)`,
+            name: goldRwa.name,
             logoUrl: goldRwa.logoUrl,
             qty: goldRwa.priceNgn > 0 ? amountNgn / goldRwa.priceNgn : 0,
             unitPriceNgn: goldRwa.priceNgn,
@@ -65,10 +67,21 @@ export function NairaConverterModal({
             backgroundColor: palette.surface,
             borderTopLeftRadius: 24,
             borderTopRightRadius: 24,
-            padding: 20,
+            paddingHorizontal: 20,
+            paddingTop: 12,
+            paddingBottom: Math.max(20, insets.bottom + 8),
             gap: 16,
           }}
         >
+          <View
+            style={{
+              alignSelf: 'center',
+              width: 36,
+              height: 4,
+              borderRadius: 2,
+              backgroundColor: palette.hairline,
+            }}
+          />
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <Text style={{ fontSize: 17, fontWeight: '800', color: palette.ink }}>
               Quick ₦ Converter
@@ -112,13 +125,16 @@ export function NairaConverterModal({
                   void Haptics.selectionAsync()
                   setNgnInput(String(amt))
                 }}
-                style={{
-                  flex: 1,
-                  backgroundColor: palette.subtle,
-                  paddingVertical: 7,
-                  borderRadius: 999,
-                  alignItems: 'center',
-                }}
+                style={({ pressed }) => [
+                  {
+                    flex: 1,
+                    backgroundColor: palette.subtle,
+                    paddingVertical: 7,
+                    borderRadius: 999,
+                    alignItems: 'center',
+                  },
+                  pressed && PRESS_FEEDBACK,
+                ]}
               >
                 <Text style={[TABULAR_NUMS, { fontSize: 11, fontWeight: '600', color: palette.ink }]}>
                   ₦{amt / 1000}k

@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
+import { useQuery } from '@tanstack/react-query'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import * as Haptics from 'expo-haptics'
 import { router } from 'expo-router'
@@ -41,10 +42,11 @@ import { TokenAvatar } from './ui/token-avatar'
 import { shareMerchantStatementCsv } from './util/export-merchant-csv'
 import { formatNgn, formatPct, formatTokenQty, formatUsd } from './util/format-ngn'
 import { registerForPushNotificationsAsync } from './util/register-push-notifications'
+import { fetchUserSafeLocks } from './util/safelock-program'
 
 export function OwodaHomeScreen() {
   const { account, connect } = useMobileWallet()
-  const { cluster } = useAppCluster()
+  const { client, cluster } = useAppCluster()
   const { isDark } = useTheme()
   const palette = isDark ? OWODA_COLORS.dark : OWODA_COLORS.light
   const terminal = OWODA_COLORS.terminal
@@ -63,6 +65,12 @@ export function OwodaHomeScreen() {
   const portfolioQuery = useWalletPortfolio(address, clusterMode, demoPreview)
   const activityQuery = useWalletActivity(address, demoPreview)
   const savingsQuery = useSavingsPots(mode === 'BUYER' ? address : undefined, clusterMode)
+  const safelocksQuery = useQuery({
+    queryKey: ['owoda', 'safelocks', address, clusterMode],
+    queryFn: () => fetchUserSafeLocks(client, address!),
+    enabled: Boolean(mode === 'BUYER' && address && clusterMode === 'devnet'),
+    staleTime: 20_000,
+  })
   const merchantQuery = useMerchantInsights(mode === 'MERCHANT' ? address : undefined)
   const profileQuery = useWalletProfile(address)
   const skrQuery = useResolveSkrAddressBackend(address)
@@ -96,6 +104,15 @@ export function OwodaHomeScreen() {
   const skrDomain = skrQuery.data?.domain ?? profileQuery.data?.profile.skrDomain
   const sgtVerified = Boolean(profileQuery.data?.profile.sgtVerified)
   const rates = ratesQuery.data
+  const solPriceNgn = rates?.tokens.find((t) => t.symbol === 'SOL')?.priceNgn ?? 0
+  const safelockCount = safelocksQuery.data?.length ?? 0
+  const safelockNgn =
+    (safelocksQuery.data ?? []).reduce((acc, v) => acc + Number(v.depositedLamports) / 1e9, 0) *
+    solPriceNgn
+  const targetSaveCount = savingsQuery.data?.summary.potCount ?? 0
+  const targetSaveNgn = savingsQuery.data?.summary.totalCurrentValueNgn ?? 0
+  const totalSavedNgn = safelockNgn + targetSaveNgn
+  const totalSaveItems = safelockCount + targetSaveCount
 
   return (
     <ScrollView
@@ -247,7 +264,7 @@ export function OwodaHomeScreen() {
                   paddingVertical: 6,
                 }}
               >
-                <Text style={{ fontSize: 11, color: palette.muted }}>PnL</Text>
+                <Text style={{ fontSize: 11, color: palette.muted }}>Profit</Text>
                 <Text
                   style={[
                     TABULAR_NUMS,
@@ -265,7 +282,7 @@ export function OwodaHomeScreen() {
                   {hideBalances
                     ? '••••'
                     : formatNgn(portfolioQuery.data?.pnl.realizedPnlNgn ?? 0, { signed: true, compact: true })}{' '}
-                  real
+                  realized
                 </Text>
                 <Text style={{ fontSize: 11, color: palette.hairline }}>·</Text>
                 <Text
@@ -285,7 +302,7 @@ export function OwodaHomeScreen() {
                   {hideBalances
                     ? '••••'
                     : formatNgn(portfolioQuery.data?.pnl.unrealizedPnlNgn ?? 0, { signed: true, compact: true })}{' '}
-                  unreal
+                  open
                 </Text>
               </View>
 
@@ -399,11 +416,11 @@ export function OwodaHomeScreen() {
                     </View>
                   </View>
                   <Text style={{ fontSize: 12, color: palette.muted }} numberOfLines={1}>
-                    {(savingsQuery.data?.summary.potCount ?? 0) > 0
+                    {totalSaveItems > 0
                       ? hideBalances
-                        ? `₦ ••••• across ${savingsQuery.data!.summary.potCount} goal(s)`
-                        : `${formatNgn(savingsQuery.data!.summary.totalCurrentValueNgn)} saved in Target Save`
-                      : 'Lock SOL on-chain or save toward Naira goals'}
+                        ? `₦ ••••• across ${totalSaveItems} active vault/goal${totalSaveItems === 1 ? '' : 's'}`
+                        : `${formatNgn(totalSavedNgn)} saved across ${totalSaveItems} active ${totalSaveItems === 1 ? 'plan' : 'plans'}`
+                      : 'Lock SOL in timed vaults or save toward Naira goals'}
                   </Text>
                 </View>
               </View>
@@ -484,7 +501,7 @@ export function OwodaHomeScreen() {
                 }}
               >
                 <Text style={{ fontSize: 13, color: palette.muted, lineHeight: 19 }}>
-                  No token balances on {portfolioQuery.data?.cluster}. Tap &ldquo;Demo Portfolio&rdquo; above to inspect live CoinGecko Solana balances and PnL.
+                  No token balances on Devnet yet. Tap &ldquo;Demo Portfolio&rdquo; above to preview live Naira balances and profit tracking.
                 </Text>
               </View>
             ) : (
@@ -705,6 +722,11 @@ export function OwodaHomeScreen() {
                         : formatNgn(merchantQuery.data?.summary.averageOrderNgn ?? 0, { compact: true })
                     }
                     color={terminal.ink}
+                  />
+                  <TerminalStat
+                    label="POS Fee"
+                    value={merchantQuery.data?.feeSchedule?.sgtWaived || sgtVerified ? '0% SGT' : '0.25%'}
+                    color={merchantQuery.data?.feeSchedule?.sgtWaived || sgtVerified ? terminal.accent : terminal.muted}
                   />
                 </View>
               </>

@@ -292,8 +292,8 @@ function SafeLockSubView() {
       void qc.invalidateQueries({ queryKey: ['owoda', 'safelocks'] })
       void qc.invalidateQueries({ queryKey: ['owoda', 'portfolio'] })
       toast.show({
-        label: 'SafeLock active on Solana',
-        description: `PDA ${ellipsify(res.vaultPda, 5)} created and funded.`,
+        label: 'SafeLock active',
+        description: `Personal vault ${ellipsify(res.vaultPda, 5)} created and funded.`,
         variant: 'success',
         placement: 'bottom',
       })
@@ -362,8 +362,8 @@ function SafeLockSubView() {
     if (remaining > 0) {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning)
       toast.show({
-        label: 'Vault is time-locked on-chain',
-        description: `Solana Clock enforces unlock (${formatCountdown(remaining)}). Nobody can withdraw early.`,
+        label: 'Vault is time-locked',
+        description: `Time-lock is enforced on-chain (${formatCountdown(remaining)}). Nobody can withdraw early.`,
         variant: 'warning',
         placement: 'bottom',
       })
@@ -381,13 +381,13 @@ function SafeLockSubView() {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
       void triggerLocalNotification(
         `SafeLock Unlocked: ${vault.label}`,
-        `Full SOL + rent reclaimed back to your wallet.`,
+        `Full locked SOL has been returned to your wallet.`,
       )
       void qc.invalidateQueries({ queryKey: ['owoda', 'safelocks'] })
       void qc.invalidateQueries({ queryKey: ['owoda', 'portfolio'] })
       toast.show({
         label: 'Funds withdrawn!',
-        description: `"${vault.label}" closed and full SOL + rent returned to your wallet.`,
+        description: `"${vault.label}" closed and your full SOL balance returned to your wallet.`,
         variant: 'success',
         placement: 'bottom',
       })
@@ -437,7 +437,7 @@ function SafeLockSubView() {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <Ionicons name="shield-checkmark" size={15} color={palette.accent} />
               <Text style={{ fontSize: 12, fontWeight: '700', color: palette.muted }}>
-                On-Chain SafeLock (PDA)
+                SafeLock Vaults
               </Text>
             </View>
             <Pressable
@@ -486,10 +486,10 @@ function SafeLockSubView() {
               }}
             >
               <Text style={{ fontSize: 12, fontWeight: '700', color: palette.ink }}>
-                SafeLock smart vaults are live on Solana Devnet
+                SafeLock vaults run on Solana Devnet
               </Text>
               <Text style={{ fontSize: 11, color: palette.muted, lineHeight: 16 }}>
-                Switch your cluster to Devnet to test on-chain time-locked SOL vaults, or use Target Save on Mainnet.
+                Switch your network to Devnet in Profile to create or manage SafeLock vaults.
               </Text>
               <Pressable
                 onPress={() => router.push('/settings/cluster')}
@@ -557,7 +557,7 @@ function SafeLockSubView() {
                   No SafeLock vaults yet
                 </Text>
                 <Text style={{ fontSize: 12, color: palette.muted, lineHeight: 18 }}>
-                  Lock SOL in your own Solana PDA for 1 minute (Demo), 7, 30, 90, or 180 days. Solana enforces the unlock clock on-chain and returns full SOL + rent when you withdraw.
+                  Lock SOL in your personal vault for 1 minute (Demo), 7, 30, 90, or 180 days. Your unlock date is enforced on-chain and your full balance returns when you withdraw.
                 </Text>
               </View>
             ) : (
@@ -588,7 +588,7 @@ function SafeLockSubView() {
                           {vault.label}
                         </Text>
                         <Text style={{ fontFamily: 'monospace', fontSize: 10, color: palette.muted, marginTop: 2 }}>
-                          PDA {ellipsify(vault.pda, 6)}
+                          Vault {ellipsify(vault.pda, 6)}
                         </Text>
                       </View>
                       <View
@@ -704,8 +704,8 @@ function SafeLockSubView() {
                           {isWithdrawing
                             ? 'Withdrawing...'
                             : isUnlocked
-                              ? 'Withdraw SOL + Rent'
-                              : 'Locked On-Chain'}
+                              ? 'Withdraw Full SOL'
+                              : 'Locked Until Timer Ends'}
                         </Text>
                       </Pressable>
                     </View>
@@ -916,7 +916,7 @@ function SafeLockSubView() {
               </View>
 
               <Text style={{ fontSize: 11, color: palette.muted, lineHeight: 16 }}>
-                Non-custodial &amp; irreversible until unlock: SOL stays in your own Solana PDA (Owoda SafeLock on Devnet). Neither you nor Owoda can withdraw before the unlock timer expires.
+                Non-custodial &amp; irreversible until unlock: SOL stays locked in your personal vault on Solana Devnet. Neither you nor Owoda can withdraw before the timer ends.
               </Text>
 
               <Pressable
@@ -1700,7 +1700,7 @@ function TargetSaveSubView() {
             />
 
             <Text style={{ fontSize: 11, color: palette.muted, lineHeight: 16 }}>
-              Deposits settle directly to your own wallet on Solana ({clusterMode}) and lock your live CoinGecko ₦ cost basis for FX tracking.
+              Deposits settle directly to your own wallet and record today&apos;s Naira value so you can track FX gains over time.
             </Text>
 
             <Pressable

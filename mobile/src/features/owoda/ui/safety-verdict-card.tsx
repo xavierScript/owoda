@@ -133,17 +133,17 @@ export function SafetyVerdictCard({
               }}
             >
               <AuditCell
-                label="Mint Authority"
-                value={securityMeta.mintAuthority === 'no' ? 'Renounced' : securityMeta.mintAuthority}
+                label="Can Mint More"
+                value={securityMeta.mintAuthority === 'no' ? 'No (Locked)' : securityMeta.mintAuthority}
                 palette={palette}
               />
               <AuditCell
-                label="Freeze Authority"
-                value={securityMeta.freezeAuthority === 'no' ? 'Disabled' : securityMeta.freezeAuthority}
+                label="Can Freeze Funds"
+                value={securityMeta.freezeAuthority === 'no' ? 'No (Disabled)' : securityMeta.freezeAuthority}
                 palette={palette}
               />
               <AuditCell
-                label="GT Score"
+                label="Trust Score"
                 value={securityMeta.gtScore !== null ? `${Math.round(securityMeta.gtScore)}/100` : 'Unscored'}
                 palette={palette}
               />

@@ -184,7 +184,7 @@ function BuyerScannerView() {
                 Enable Camera to Scan
               </Text>
               <Text style={{ fontSize: 12, color: '#94A69D', textAlign: 'center', lineHeight: 18 }}>
-                Scan merchant Solana Pay QR invoices or check any SPL token before spending.
+                Scan merchant payment QR codes or check any token before spending.
               </Text>
             </View>
             <Pressable
@@ -337,7 +337,7 @@ function BuyerScannerView() {
                 setManualInput(t)
                 setResolvedSkr(null)
               }}
-              placeholder="Invoice ID, SPL mint, or tola.skr"
+              placeholder="Invoice ID, token address, or tola.skr"
               placeholderTextColor={palette.muted}
               autoCapitalize="none"
               autoCorrect={false}
@@ -379,7 +379,7 @@ function BuyerScannerView() {
             >
               <View style={{ flex: 1, paddingRight: 8 }}>
                 <Text style={{ fontSize: 12, fontWeight: '700', color: palette.accent }}>
-                  {resolvedSkr.domain} · Live Mainnet
+                  {resolvedSkr.domain} · Verified address
                 </Text>
                 <Text
                   selectable

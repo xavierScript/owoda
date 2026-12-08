@@ -178,7 +178,7 @@ export function OwodaProfileScreen() {
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: palette.positive }} />
                 <Text style={{ fontSize: 11, fontWeight: '600', color: palette.muted }}>
-                  Mobile Wallet Adapter
+                  Connected Wallet
                 </Text>
               </View>
               <View
@@ -291,7 +291,7 @@ export function OwodaProfileScreen() {
                 Seeker Genesis Token (SGT)
               </Text>
               <Text style={{ fontSize: 12, color: palette.muted, marginTop: 1 }}>
-                Server-verified SIWS + mainnet Token-2022 check unlocks the Verified Seeker Merchant badge.
+                Verify your Seeker phone to unlock 0% Merchant POS fees and a Verified Seeker badge.
               </Text>
             </View>
           </View>
@@ -460,7 +460,7 @@ export function OwodaProfileScreen() {
             }}
           >
             <View>
-              <Text style={{ fontSize: 14, fontWeight: '600', color: palette.ink }}>Solana Cluster</Text>
+              <Text style={{ fontSize: 14, fontWeight: '600', color: palette.ink }}>Network</Text>
               <Text style={{ fontSize: 12, color: palette.muted, marginTop: 1 }}>{cluster.label}</Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color={palette.muted} />
@@ -557,7 +557,7 @@ export function OwodaProfileScreen() {
 
           <View style={{ paddingHorizontal: 16, paddingVertical: 13, gap: 2 }}>
             <Text style={{ fontSize: 12, fontWeight: '600', color: palette.muted }}>
-              CoinGecko Proxy Backend (Zero Keys in APK)
+              Market Data Server
             </Text>
             <Text style={{ fontFamily: 'monospace', fontSize: 11, color: palette.ink }}>
               {getApiBaseUrl()}

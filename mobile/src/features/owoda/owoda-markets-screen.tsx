@@ -188,7 +188,7 @@ function RwaStocksSubView() {
 
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {[
-          { id: 'all' as const, label: 'All RWAs' },
+          { id: 'all' as const, label: 'All' },
           { id: 'stock' as const, label: 'US Stocks' },
           { id: 'commodity' as const, label: 'Gold & Metals' },
           { id: 'etf' as const, label: 'ETFs' },
@@ -346,7 +346,7 @@ function DiscoverSubView() {
         <TextInput
           value={searchText}
           onChangeText={setSearchText}
-          placeholder="Search Solana token or paste mint..."
+          placeholder="Search token or paste address..."
           placeholderTextColor={palette.muted}
           autoCapitalize="none"
           autoCorrect={false}
@@ -364,7 +364,7 @@ function DiscoverSubView() {
         <View style={{ flexDirection: 'row', gap: 8 }}>
           {[
             { id: 'trending' as const, label: 'Trending' },
-            { id: 'megafilter' as const, label: 'Megafilter' },
+            { id: 'megafilter' as const, label: 'Top Picks' },
             { id: 'gainers' as const, label: 'Gainers' },
           ].map((f) => {
             const active = filter === f.id

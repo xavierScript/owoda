@@ -5,6 +5,7 @@ import { useLocalSearchParams } from 'expo-router'
 import { useToast } from 'heroui-native/toast'
 import { useState } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, Share, Text, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
 import { useTheme } from '@/features/shell/data-access/use-theme'
@@ -14,7 +15,7 @@ import { formatError } from '@/features/wallet/util/format-error'
 import { clusterIdToMode, useInvoiceDetail, useVerifyInvoice } from './data-access/use-owoda-queries'
 import { CoinGeckoAttribution } from './ui/coingecko-attribution'
 import { NairaAmount } from './ui/naira-amount'
-import { OWODA_COLORS, TABULAR_NUMS } from './ui/owoda-tokens'
+import { OWODA_COLORS, PRESS_FEEDBACK, TABULAR_NUMS } from './ui/owoda-tokens'
 import { SafetyVerdictCard } from './ui/safety-verdict-card'
 import { SkeletonBox } from './ui/skeleton'
 import { executeInvoicePayment } from './util/execute-invoice-payment'
@@ -27,6 +28,7 @@ export function OwodaInvoiceScreen() {
   const { client, cluster } = useAppCluster()
   const { isDark } = useTheme()
   const palette = isDark ? OWODA_COLORS.dark : OWODA_COLORS.light
+  const insets = useSafeAreaInsets()
   const { toast } = useToast()
 
   const [paying, setPaying] = useState(false)
@@ -308,15 +310,18 @@ export function OwodaInvoiceScreen() {
                   message: `Owoda Verified Payment Receipt\nMerchant: ${invoice.merchantName}\nAmount: ${formatNgn(invoice.payment!.amountNgnAtReceipt)} (${invoice.tokenAmount} ${invoice.tokenSymbol})\nCluster: Solana ${invoice.cluster}\nSignature: ${invoice.payment!.signature}`,
                 })
               }
-              style={{
-                backgroundColor: palette.accent,
-                borderRadius: 14,
-                paddingVertical: 14,
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 8,
-              }}
+              style={({ pressed }) => [
+                {
+                  backgroundColor: palette.accent,
+                  borderRadius: 14,
+                  paddingVertical: 14,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 8,
+                },
+                pressed && PRESS_FEEDBACK,
+              ]}
             >
               <Ionicons name="share-outline" size={17} color="#FFFFFF" />
               <Text style={{ fontSize: 14, fontWeight: '700', color: '#FFFFFF' }}>
@@ -342,7 +347,7 @@ export function OwodaInvoiceScreen() {
             borderTopColor: palette.hairline,
             paddingHorizontal: 18,
             paddingTop: 12,
-            paddingBottom: 20,
+            paddingBottom: Math.max(20, insets.bottom + 10),
             gap: 8,
           }}
         >
@@ -357,20 +362,23 @@ export function OwodaInvoiceScreen() {
           ) : (
             <>
               <Text style={{ fontSize: 11, color: palette.muted, textAlign: 'center' }}>
-                {txStage ?? `Solana ${invoice.cluster} · Non-custodial Mobile Wallet Adapter`}
+                {txStage ?? `Solana ${invoice.cluster} · Non-custodial, approved in your wallet`}
               </Text>
               <Pressable
                 disabled={paying}
                 onPress={() => void handlePayWithWallet()}
-                style={{
-                  backgroundColor: palette.accent,
-                  borderRadius: 16,
-                  paddingVertical: 16,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 8,
-                }}
+                style={({ pressed }) => [
+                  {
+                    backgroundColor: palette.accent,
+                    borderRadius: 16,
+                    paddingVertical: 16,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 8,
+                  },
+                  pressed && PRESS_FEEDBACK,
+                ]}
               >
                 {paying ? (
                   <ActivityIndicator color="#FFFFFF" />

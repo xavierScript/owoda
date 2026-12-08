@@ -104,7 +104,7 @@ export function OwodaRwaScreen() {
         >
           <View style={{ flex: 1, paddingHorizontal: 14 }}>
             <Text style={{ fontSize: 10, fontWeight: '600', color: palette.muted, textTransform: 'uppercase' }}>
-              Tokenized MCap
+              Market Cap
             </Text>
             <Text style={[TABULAR_NUMS, { fontSize: 13, fontWeight: '700', color: palette.ink, marginTop: 2 }]}>
               {formatNgn(rwa.marketCapNgn, { compact: true })}
@@ -139,7 +139,7 @@ export function OwodaRwaScreen() {
             gap: 6,
           }}
         >
-          <Text style={{ fontSize: 12, fontWeight: '700', color: palette.ink }}>About this RWA</Text>
+          <Text style={{ fontSize: 12, fontWeight: '700', color: palette.ink }}>About this Asset</Text>
           <Text style={{ fontSize: 13, lineHeight: 20, color: palette.muted }}>{rwa.description}</Text>
         </View>
       ) : null}
@@ -147,7 +147,7 @@ export function OwodaRwaScreen() {
       {rwa.tokens.length > 0 ? (
         <View style={{ gap: 10 }}>
           <Text style={{ fontSize: 13, fontWeight: '700', color: palette.ink }}>
-            Issued Onchain Tokens
+            Available Tokens
           </Text>
           <View
             style={{

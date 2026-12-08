@@ -17,7 +17,7 @@ import {
 import { CoinGeckoAttribution } from './ui/coingecko-attribution'
 import { NairaAmount } from './ui/naira-amount'
 import { NgnSparkline } from './ui/ngn-sparkline'
-import { OWODA_COLORS, TABULAR_NUMS } from './ui/owoda-tokens'
+import { OWODA_COLORS, PRESS_FEEDBACK, TABULAR_NUMS } from './ui/owoda-tokens'
 import { SafetyVerdictCard } from './ui/safety-verdict-card'
 import { SkeletonBox } from './ui/skeleton'
 import { TokenAvatar } from './ui/token-avatar'
@@ -209,7 +209,7 @@ export function OwodaTokenScreen() {
       {/* NGN OHLCV Chart + Timeframe Switcher */}
       <View style={{ gap: 10 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Text style={{ fontSize: 13, fontWeight: '700', color: palette.ink }}>NGN Price Chart</Text>
+          <Text style={{ fontSize: 13, fontWeight: '700', color: palette.ink }}>Naira Price Chart</Text>
           <View
             style={{
               flexDirection: 'row',
@@ -266,16 +266,19 @@ export function OwodaTokenScreen() {
         <Pressable
           disabled={createAlert.isPending}
           onPress={() => void handleQuickAlert('PRICE_NGN_BELOW')}
-          style={{
-            flex: 1,
-            backgroundColor: palette.accent,
-            borderRadius: 14,
-            paddingVertical: 14,
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: 6,
-          }}
+          style={({ pressed }) => [
+            {
+              flex: 1,
+              backgroundColor: palette.accent,
+              borderRadius: 14,
+              paddingVertical: 14,
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 6,
+            },
+            pressed && PRESS_FEEDBACK,
+          ]}
         >
           <Ionicons name="notifications-outline" size={16} color="#FFFFFF" />
           <Text style={{ fontSize: 13, fontWeight: '700', color: '#FFFFFF' }}>Set -5% NGN Alert</Text>
@@ -283,18 +286,21 @@ export function OwodaTokenScreen() {
         <Pressable
           disabled={createAlert.isPending}
           onPress={() => void handleQuickAlert('LIQUIDITY_DROP_PCT')}
-          style={{
-            flex: 1,
-            backgroundColor: palette.surface,
-            borderWidth: 1,
-            borderColor: palette.hairline,
-            borderRadius: 14,
-            paddingVertical: 14,
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: 6,
-          }}
+          style={({ pressed }) => [
+            {
+              flex: 1,
+              backgroundColor: palette.surface,
+              borderWidth: 1,
+              borderColor: palette.hairline,
+              borderRadius: 14,
+              paddingVertical: 14,
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 6,
+            },
+            pressed && PRESS_FEEDBACK,
+          ]}
         >
           <Ionicons name="water-outline" size={16} color={palette.ink} />
           <Text style={{ fontSize: 13, fontWeight: '700', color: palette.ink }}>Liquidity Guard</Text>
@@ -306,7 +312,7 @@ export function OwodaTokenScreen() {
         <View style={{ gap: 10 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <Text style={{ fontSize: 13, fontWeight: '700', color: palette.ink }}>
-              Recent DEX Trade Tape
+              Recent Buy &amp; Sell Activity
             </Text>
             <Text style={[TABULAR_NUMS, { fontSize: 11, fontWeight: '600', color: palette.muted }]}>
               {tradesQuery.data!.buyCount} buys · {tradesQuery.data!.sellCount} sells
@@ -519,7 +525,7 @@ export function OwodaTokenScreen() {
                   {pool.name}
                 </Text>
                 <Text style={[TABULAR_NUMS, { fontSize: 12, fontWeight: '700', color: palette.accent }]}>
-                  {formatNgn(pool.reserveNgn, { compact: true })} TVL
+                  {formatNgn(pool.reserveNgn, { compact: true })} Liquidity
                 </Text>
               </View>
             ))}
