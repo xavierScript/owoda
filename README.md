@@ -15,10 +15,10 @@
 
 ## 60-Second Judge Quick-Test Guide
 
-1. **Install APKs:** Install the **Owoda APK** (link above) and [Solana Mobile Fake Wallet](https://github.com/solana-mobile/mobile-wallet-adapter/releases) on any Android phone or emulator (Owoda runs safely on **Solana Devnet**).
-2. **Connect & Explore Live Naira Data:** Open Owoda → finish the 4-step setup → tap **Connect Solana Wallet** (select Fake Wallet). Tap **Demo Portfolio** on Home to inspect live CoinGecko Solana Wallet Balances & PnL in `₦`, toggle the **Eye icon** for Balance Privacy, and open **Markets → Stocks & Gold** to test the **Naira FX Shield** (`30D | 90D | 1Y`).
-3. **Test On-Chain SafeLock (`owoda_safelock`):** Tap **Owoda Save** on Home → create a **1 min Demo** SafeLock vault on Devnet → tap **Locked On-Chain** early to see Solana's `Clock` guard enforce the lock (`VaultStillLocked`), wait 60s, and tap **Withdraw SOL + Rent** to reclaim full SOL + rent — or create a flexible **Target Save** goal.
-4. **Test Merchant SoundBox POS + `0.25%` Fee Split:** Flip the top pill to **Merchant** → enter `₦5,000` on the built-in POS keypad → generate QR → tap **Open Checkout** → review the **CoinGecko Token Safety Guard** and transparent **`0.25%` (cap `₦500`) POS fee** (`0%` for Verified Seeker SGT merchants) → tap **Approve & Pay** → **hear Owoda SoundBox announce the confirmed Naira payment out loud** → tap **Export CSV** on Merchant Overview.
+1. **Install APKs & Fund Devnet:** Install the **Owoda APK** (link above) and [Solana Mobile Fake Wallet](https://github.com/solana-mobile/mobile-wallet-adapter/releases) on any Android phone or emulator (Owoda runs safely on **Solana Devnet**; if your test wallet needs Devnet SOL for signing, grab 1 SOL in 5 seconds at [faucet.solana.com](https://faucet.solana.com)).
+2. **Connect & Explore Live Naira Data:** Open Owoda → tap **Skip** (or finish the quick setup) → tap **Connect Solana Wallet** (select Fake Wallet). Tap **Demo Portfolio** on Home to inspect live CoinGecko Solana Wallet Balances & Profit in `₦`, toggle the **Eye icon** for Balance Privacy, and open **Markets → Stocks & Gold** to test the **Naira FX Shield** (`30D | 90D | 1Y`).
+3. **Test On-Chain SafeLock (`owoda_safelock`):** Tap **Owoda Save** on Home → create a **1 min Demo** SafeLock vault on Devnet → tap **Locked On-Chain** early to see Solana's `Clock` guard enforce the lock (`VaultStillLocked`), wait 60s, and tap **Withdraw Full SOL** to reclaim full SOL + rent — or create a flexible **Target Save** goal.
+4. **Test Merchant SoundBox POS + Analytics + `0.25%` Fee Split:** Flip the top pill to **Merchant** → enter `₦5,000` on the built-in POS keypad → generate QR → tap **Open Checkout** (single-phone testing works out of the box) → review the **CoinGecko Token Safety Guard** and transparent **`0.25%` (cap `₦500`) POS fee** (`0%` for Verified Seeker SGT merchants) → tap **Approve & Pay** → **hear Owoda SoundBox announce the confirmed Naira payment out loud** → check the live **Sales Analytics** 7-day chart & tap **Export CSV** on Merchant Home.
 
 ---
 
@@ -90,6 +90,8 @@ All CoinGecko calls run strictly through the **Owoda Render Backend Proxy** (`ap
   - **`SKR` Token**: Native tracked, charted, and safety-audited asset (`SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3`).
 - **Phone-Only Native Hardware**: Live Android Camera QR Scanner (`expo-camera`), **Owoda SoundBox** spoken Naira confirmations (`expo-speech`), Haptics (`expo-haptics`), Push & Weekly Savings Reminders (`expo-notifications`), and Android Share Sheet receipts & CSV export.
 - **Solana dApp Store Ready**: Dedicated `dapp-store` APK build profile in [mobile/eas.json](mobile/eas.json), publishing guide & store copy in [dapp-store/README.md](dapp-store/README.md), store icon & 1200×600 feature banner in `dapp-store/assets/`, and live Privacy Policy in `web/`.
+
+> **Hardware & Seeker Testing Transparency:** Owoda was built and end-to-end tested on standard Android hardware + Solana Mobile Fake Wallet (no physical Seeker device on hand). Live `SKR` Naira pricing/safety, live mainnet `.skr` domain resolution (`@solana-mobile/skr-domain`), and the full server-side SIWS + Token-2022 SGT verification flow (`@solana-mobile/skr-genesis-token`, verified on the standard-wallet non-SGT path) run live on our Render backend; positive SGT ownership (`0%` POS fee waiver) is implemented to the official Solana Mobile SDK specification and ready to verify in one tap by any judge running Owoda on a Seeker device.
 
 ---
 
