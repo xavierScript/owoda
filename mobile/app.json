@@ -21,8 +21,7 @@
       ],
       "permissions": [
         "android.permission.CAMERA",
-        "android.permission.POST_NOTIFICATIONS",
-        "android.permission.RECORD_AUDIO"
+        "android.permission.POST_NOTIFICATIONS"
       ],
       "predictiveBackGestureEnabled": false
     },
@@ -46,7 +45,8 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Owoda uses the camera to scan merchant payment QR codes and Solana token addresses."
+          "cameraPermission": "Owoda uses the camera to scan merchant payment QR codes and Solana token addresses.",
+          "recordAudioAndroid": false
         }
       ],
       [

@@ -12,16 +12,25 @@
     },
     "preview": {
       "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://owoda-api.onrender.com"
+      },
       "android": {
         "buildType": "apk"
       }
     },
     "dapp-store": {
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://owoda-api.onrender.com"
+      },
       "android": {
         "buildType": "apk"
       }
     },
     "production": {
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://owoda-api.onrender.com"
+      },
       "android": {
         "buildType": "apk"
       }
