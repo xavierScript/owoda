@@ -394,6 +394,19 @@ export async function invoiceRoutes(app: FastifyInstance): Promise<void> {
     const oneDayAgo = now - 24 * 60 * 60_000
     const sevenDaysAgo = now - 7 * 24 * 60 * 60_000
 
+    const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+    const dailyBuckets = new Map<string, { date: string; label: string; revenueNgn: number; paidCount: number }>()
+    for (let offset = 6; offset >= 0; offset--) {
+      const d = new Date(now - offset * 24 * 60 * 60_000)
+      const dateKey = d.toISOString().slice(0, 10)
+      dailyBuckets.set(dateKey, {
+        date: dateKey,
+        label: dayNames[d.getUTCDay()],
+        revenueNgn: 0,
+        paidCount: 0,
+      })
+    }
+
     let revenueTodayNgn = 0
     let revenue7dNgn = 0
     let totalRevenueAtReceiptNgn = 0
@@ -417,6 +430,13 @@ export async function invoiceRoutes(app: FastifyInstance): Promise<void> {
         if (paidTs >= oneDayAgo) revenueTodayNgn += receiptNgn
         if (paidTs >= sevenDaysAgo) revenue7dNgn += receiptNgn
 
+        const paidDateKey = inv.payment.verifiedAt.toISOString().slice(0, 10)
+        const bucket = dailyBuckets.get(paidDateKey)
+        if (bucket) {
+          bucket.revenueNgn += receiptNgn
+          bucket.paidCount += 1
+        }
+
         const liveToken = rates.tokens.find((t) => t.symbol === inv.tokenSymbol)
         const qty = Number(inv.tokenAmount)
         const liveValNgn = liveToken ? qty * liveToken.priceNgn : receiptNgn
@@ -433,6 +453,7 @@ export async function invoiceRoutes(app: FastifyInstance): Promise<void> {
 
     const holdingValueDeltaNgn = currentValueOfReceivedCryptoNgn - totalRevenueAtReceiptNgn
     const averageOrderNgn = paidCount > 0 ? totalRevenueAtReceiptNgn / paidCount : 0
+    const conversionRatePct = invoices.length > 0 ? Math.round((paidCount / invoices.length) * 100) : 0
 
     return {
       merchantAddress: address,
@@ -448,12 +469,14 @@ export async function invoiceRoutes(app: FastifyInstance): Promise<void> {
         pendingCount,
         totalInvoices: invoices.length,
         averageOrderNgn,
+        conversionRatePct,
       },
       feeSchedule: {
         bps: sgtWaived ? 0 : OWODA_POS_FEE_BPS,
         capNgn: OWODA_POS_FEE_CAP_NGN,
         sgtWaived,
       },
+      daily7d: Array.from(dailyBuckets.values()),
       assetBreakdown: Object.values(assetCounts).sort((a, b) => b.totalNgn - a.totalNgn),
       recentInvoices: invoices.slice(0, 20),
       observedAt: rates.observedAt,

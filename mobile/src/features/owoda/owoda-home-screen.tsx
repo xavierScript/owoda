@@ -33,6 +33,7 @@ import {
   useWalletProfile,
 } from './data-access/use-owoda-queries'
 import { CoinGeckoAttribution } from './ui/coingecko-attribution'
+import { MerchantAnalyticsCard } from './ui/merchant-analytics-card'
 import { ModeTogglePill } from './ui/mode-toggle-pill'
 import { NairaAmount } from './ui/naira-amount'
 import { NairaConverterModal } from './ui/naira-converter-modal'
@@ -753,6 +754,14 @@ export function OwodaHomeScreen() {
               </Text>
             </Pressable>
           </View>
+
+          {/* Merchant Sales Analytics (7-Day Naira Chart, Token Mix & Net Take-Home) */}
+          <MerchantAnalyticsCard
+            insights={merchantQuery.data}
+            isLoading={merchantQuery.isLoading}
+            hideBalances={hideBalances}
+            sgtVerified={sgtVerified}
+          />
 
           {/* Merchant Recent Invoices Ledger */}
           <View style={{ gap: 10 }}>

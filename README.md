@@ -33,7 +33,7 @@
 Nigerian crypto earners, freelancers, and small business owners hold SOL and USDC on Solana yet **live, budget, split bills, save for rent, and price goods in ₦ Naira**.
 
 - **Personal Mode (Buyer):** Live Naira balances & PnL with 1-tap **Balance Privacy (`₦ •••••`)**, **Owoda Save** (**SafeLock** on-chain timed SOL vaults + **Target Save** goals with weekly reminders), **Send in ₦** to `.skr` names or **Saved Beneficiaries**, **Split Bill & Request ₦** (`1–12` people via QR/WhatsApp), **Naira FX Shield**, **Token Safety Guard** (liquidity, top 10 whale holders, live buy/sell tape), **Tokenized US Stocks & Gold in ₦**, and **Price Watch** push alerts.
-- **Business Mode (Merchant POS):** Built-in phone-native ₦ POS keypad (zero soft keyboard), expiring **Solana Pay** QR invoices, **Owoda SoundBox** spoken Nigerian-English voice confirmation on verified on-chain settlement (eliminating fake transfer screenshots), receipt-time ₦ vs. live crypto holding accounting, and 1-tap **RFC-4180 CSV statement export**.
+- **Business Mode (Merchant POS):** Built-in phone-native ₦ POS keypad (zero soft keyboard), expiring **Solana Pay** QR invoices, **Owoda SoundBox** spoken Nigerian-English voice confirmation on verified on-chain settlement (eliminating fake transfer screenshots), **Sales Analytics** (7-day Naira bar chart, paid conversion rate, token payment mix, net take-home vs. fees, and receipt-time ₦ vs. live crypto holding value shift), and 1-tap **RFC-4180 CSV statement export**.
 
 ---
 
@@ -74,7 +74,7 @@ All CoinGecko calls run strictly through the **Owoda Render Backend Proxy** (`ap
 | **Solana Discover & NGN Charts** | `GET /coins/megafilter?asset_platform_id=solana`<br>`GET /onchain/networks/solana/trending_pools`<br>`GET /onchain/search/pools`<br>`GET /onchain/networks/solana/pools/{pool}/ohlcv/{timeframe}` | Trending Solana pools, Megafilter discovery, mint/symbol search, and `1h` / `24h` / `7d` OHLCV charts in ₦ |
 | **Owoda Save (SafeLock & Target Save)** | `GET /simple/price?vs_currencies=ngn,usd` at deposit & live views | Values on-chain SafeLock SOL vaults in real-time ₦, locks deposit-time ₦ cost basis for Target Save goals, and computes live FX gain/loss vs. goal progress |
 | **Smart Price Watch Alerts** | Scheduled backend worker polling live prices & pool liquidity | Push notifications for NGN price targets, 24h % swings, and pool liquidity drops with per-rule cooldowns |
-| **Merchant Naira Accounting & CSV** | `GET /simple/price` at invoice quote, on-chain receipt, and live view | Separates invoiced ₦, receipt-time ₦ revenue, live crypto holding FX delta, and exports RFC-4180 CSV statements |
+| **Merchant Sales Analytics & CSV** | `GET /simple/price` at invoice quote, on-chain receipt, and live view | Powers the 7-day Naira sales chart, token payment mix, receipt-time vs. live crypto holding FX delta, net fee summary, and RFC-4180 CSV statements |
 
 ---
 
@@ -143,8 +143,10 @@ npx eas-cli build --platform android --profile dapp-store
 
 ---
 
-## Responsible Mainnet Roadmap
+## Coming Soon & Post-Hackathon Roadmap
 
-- **Current Release (`v1.1` Devnet Preview):** Live CoinGecko market data, FX Shield, RWAs, Safety Guard, and Price Watch run on live real-world data today; transactions and `owoda_safelock` run on Solana Devnet pending an independent security audit and immutable freeze (`--final`).
-- **Next:** Independent smart-contract audit for `owoda_safelock`, Mainnet launch, and regulated NGN bank payouts via licensed Nigerian fiat partners (e.g., Yellow Card).
-- **Future:** Jupiter-routed "pay with any SPL token, settle in USDC" checkout and full Solana dApp Store launch across Nigeria.
+- **Current Release (`v1.1` Devnet Preview):** Live CoinGecko market data, Naira FX Shield, Tokenized Stocks & Gold (RWAs), Pre-Pay Safety Guard, Price Watch, Merchant Sales Analytics, and SoundBox POS run on live market data today; transactions and `owoda_safelock` run safely on Solana Devnet pending an independent security audit and immutable freeze (`--final`).
+- **Yellowstone gRPC Real-Time Indexing:** Upgrade merchant payment verification from HTTP polling to Triton **Yellowstone Geyser gRPC** streaming for sub-second on-chain settlement detection and instant **Owoda SoundBox** voice announcements at busy counters.
+- **Everyday Nigerian Bills with Crypto:** Spend SOL or USDC directly in ₦ for **mobile airtime, data bundles (MTN, Airtel, Glo, 9mobile), prepaid/postpaid electricity (DISCO meter tokens), and cable TV (DStv, GOtv, Startimes)** with live CoinGecko Naira conversion and instant receipts.
+- **Tiered KYC & Regulated Naira Off-Ramps:** Optional NIN/BVN tiered KYC for higher merchant settlement limits and direct SOL/USDC → Nigerian bank account payouts through licensed fiat partners (e.g., **Yellow Card**).
+- **Audited Mainnet Launch & Any-Token Checkout:** Independent smart-contract audit for `owoda_safelock`, Compliance Regulations, Mainnet launch, Jupiter-routed *"pay with any SPL token, settle in USDC"* merchant checkout, and full **Solana dApp Store** release across Nigeria.

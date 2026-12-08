@@ -271,6 +271,13 @@ export interface InvoiceDetailResponse {
   attribution: CoinGeckoAttribution
 }
 
+export interface MerchantDailySalesPoint {
+  date: string
+  label: string
+  revenueNgn: number
+  paidCount: number
+}
+
 export interface MerchantInsightsResponse {
   merchantAddress: string
   summary: {
@@ -285,12 +292,14 @@ export interface MerchantInsightsResponse {
     pendingCount: number
     totalInvoices: number
     averageOrderNgn: number
+    conversionRatePct?: number
   }
   feeSchedule?: {
     bps: number
     capNgn: number
     sgtWaived: boolean
   }
+  daily7d?: MerchantDailySalesPoint[]
   assetBreakdown: {
     symbol: string
     count: number
