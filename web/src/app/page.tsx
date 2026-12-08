@@ -462,12 +462,14 @@ export default function HomePage() {
               Where Owoda is today &amp; coming soon
             </p>
             <h2 className="text-2xl font-semibold tracking-[-0.025em] text-[#141A16] sm:text-[30px]">
-              Try the full Android app today. Everyday bills &amp; audited Mainnet next.
+              Ready to ship to Mainnet fast—with SafeLock audited separately.
             </h2>
             <p className="text-sm leading-6 text-[#59645D]">
               We believe in radical honesty: live Naira rates, FX Shield, token safety checks, and
-              price alerts run on real market data today, while payments and SafeLock vaults run on
-              Solana&apos;s test network (Devnet) until independent security audits are complete.
+              price alerts run on real market data today, while transactions run on Solana&apos;s
+              test network (Devnet). Our first Mainnet release ships without timed SafeLock vaults
+              so users get immediate utility while SafeLock undergoes independent audit and
+              compliance review.
             </p>
           </div>
 
@@ -485,36 +487,38 @@ export default function HomePage() {
             </div>
 
             <div className="border-t-2 border-[#E8EAE4] pt-4">
-              <p className="text-xs font-medium text-[#59645D]">Coming soon</p>
+              <p className="text-xs font-medium text-[#59645D]">Phase 1 · Ship ASAP</p>
               <p className="mt-1.5 text-sm font-medium text-[#141A16]">
-                Everyday Nigerian Bills &amp; Yellowstone
+                Mainnet Launch (Without SafeLock)
               </p>
               <p className="mt-1 text-xs leading-5 text-[#59645D]">
-                Spend crypto directly for airtime, mobile data, electricity meter tokens, and cable
-                TV in ₦, backed by Yellowstone gRPC streaming for sub-second counter confirmation.
+                Ship immediately on Solana Mainnet &amp; dApp Store with P2P Send ₦, Split Bills,
+                Target Save, SoundBox POS, Sales Analytics, and Safety Guard—keeping SafeLock
+                paused until audited.
               </p>
             </div>
 
             <div className="border-t-2 border-[#E8EAE4] pt-4">
-              <p className="text-xs font-medium text-[#59645D]">Coming soon</p>
+              <p className="text-xs font-medium text-[#59645D]">Phase 2 · Audit &amp; Compliance</p>
               <p className="mt-1.5 text-sm font-medium text-[#141A16]">
-                Tiered KYC &amp; Naira Bank Payouts
+                Audited, Immutable Mainnet SafeLock
               </p>
               <p className="mt-1 text-xs leading-5 text-[#59645D]">
-                Optional NIN/BVN tiers for higher business limits and direct Nigerian bank payouts
-                via licensed fiat partners (e.g. Yellow Card), plus an independent SafeLock audit
-                for Mainnet.
+                Independent smart-contract audit, permanently immutable Mainnet deployment (zero
+                admin keys, zero pooled funds, zero promised APY), and clear self-custody
+                disclosures.
               </p>
             </div>
 
             <div className="border-t-2 border-[#E8EAE4] pt-4">
-              <p className="text-xs font-medium text-[#59645D]">Future</p>
+              <p className="text-xs font-medium text-[#59645D]">Phase 3 · Everyday Rails</p>
               <p className="mt-1.5 text-sm font-medium text-[#141A16]">
-                Pay With Any Token &amp; dApp Store
+                Bills, Yellowstone &amp; Naira Payouts
               </p>
               <p className="mt-1 text-xs leading-5 text-[#59645D]">
-                Let customers pay with any Solana token while merchants settle in stable US Dollars
-                automatically, alongside full Solana dApp Store rollout across Nigeria.
+                Pay Nigerian airtime, data, electricity &amp; cable TV with crypto, Yellowstone gRPC
+                instant alerts, tiered KYC with licensed NGN partners (e.g. Yellow Card), and
+                pay-with-any-token checkout.
               </p>
             </div>
           </div>

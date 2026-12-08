@@ -145,10 +145,13 @@ npx eas-cli build --platform android --profile dapp-store
 
 ---
 
-## Coming Soon & Post-Hackathon Roadmap
+## Coming Soon & Post-Hackathon Roadmap to Mainnet
 
-- **Current Release (`v1.1` Devnet Preview):** Live CoinGecko market data, Naira FX Shield, Tokenized Stocks & Gold (RWAs), Pre-Pay Safety Guard, Price Watch, Merchant Sales Analytics, and SoundBox POS run on live market data today; transactions and `owoda_safelock` run safely on Solana Devnet pending an independent security audit and immutable freeze (`--final`).
-- **Yellowstone gRPC Real-Time Indexing:** Upgrade merchant payment verification from HTTP polling to Triton **Yellowstone Geyser gRPC** streaming for sub-second on-chain settlement detection and instant **Owoda SoundBox** voice announcements at busy counters.
-- **Everyday Nigerian Bills with Crypto:** Spend SOL or USDC directly in ₦ for **mobile airtime, data bundles (MTN, Airtel, Glo, 9mobile), prepaid/postpaid electricity (DISCO meter tokens), and cable TV (DStv, GOtv, Startimes)** with live CoinGecko Naira conversion and instant receipts.
-- **Tiered KYC & Regulated Naira Off-Ramps:** Optional NIN/BVN tiered KYC for higher merchant settlement limits and direct SOL/USDC → Nigerian bank account payouts through licensed fiat partners (e.g., **Yellow Card**).
-- **Audited Mainnet Launch & Any-Token Checkout:** Independent smart-contract audit for `owoda_safelock`, Compliance Regulations, Mainnet launch, Jupiter-routed *"pay with any SPL token, settle in USDC"* merchant checkout, and full **Solana dApp Store** release across Nigeria.
+- **Current Release (`v1.1` Devnet Preview):** Live CoinGecko market data, Naira FX Shield, Tokenized Stocks & Gold (RWAs), Pre-Pay Safety Guard, Price Watch, Merchant Sales Analytics, and SoundBox POS run on live market data today; transactions and `owoda_safelock` run safely on Solana Devnet.
+- **Phase 1 — Ship to Mainnet ASAP (`v1.2`, Without SafeLock):** Launch Owoda immediately on **Solana Mainnet** and the **Solana dApp Store** with every zero-custom-contract feature ready out of the box (Naira Portfolio, Pre-Pay Safety Guard, FX Shield, Stocks & Gold, P2P Send ₦ & Split Bill, **Target Save**, **SoundBox Merchant POS + 7-Day Sales Analytics + CSV**, and Price Watch). **SafeLock stays paused/Devnet-only** during Phase 1 so real users can ship and transact immediately without exposure to unaudited vault code.
+- **Phase 2 — Audited, Immutable SafeLock & Compliance Safeguards:** Complete an independent security audit and fuzzing on `owoda_safelock`, then deploy to Mainnet with upgrade authority permanently revoked (`--final`). SafeLock remains strictly **non-custodial** (one isolated PDA per user, zero pooled funds, zero admin/pause keys, zero promised APY or interest) with clear in-app self-custody disclosures (not a bank deposit, not NDIC-insured, irreversible lock duration) and conservative initial rollout caps.
+- **Phase 3 — Yellowstone gRPC, Everyday Nigerian Bills & Licensed Naira Rails:**
+  - **Yellowstone gRPC Real-Time Indexing:** Upgrade merchant verification from HTTP polling to Triton Yellowstone Geyser gRPC streaming for sub-second settlement detection and instant SoundBox voice announcements.
+  - **Everyday Nigerian Bills with Crypto:** Spend SOL or USDC directly in ₦ for **airtime, mobile data (MTN, Airtel, Glo, 9mobile), prepaid/postpaid DISCO electricity tokens, and cable TV (DStv/GOtv/Startimes)** via licensed Nigerian bill-payment aggregators.
+  - **Tiered KYC & Regulated Naira Off-Ramps:** Isolate all NGN bank payouts behind **SEC/CBN-compliant licensed partners (e.g., Yellow Card)** with optional NIN/BVN tiered KYC, keeping Owoda's core on-chain wallet and savings tools strictly self-custodial.
+  - **Any-Token Merchant Settlement:** Jupiter-routed *"pay with any SPL token, settle in USDC"* checkout.

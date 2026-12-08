@@ -77,10 +77,11 @@ export default function AboutPage() {
             <span className="font-medium text-[#141A16]">0% for verified Seeker merchants</span>.
           </p>
           <p>
-            We also keep market valuations clearly separate from bank payouts, and we run our
-            current Android release on Solana&apos;s test network (Devnet) so anyone can try every
-            feature safely while our timed SafeLock vaults undergo independent security review
-            before Mainnet launch.
+            We also keep market valuations clearly separate from regulated bank payouts. Our
+            initial Mainnet release is designed to ship immediately with all native-transfer and
+            market features—keeping timed SafeLock vaults paused on Mainnet until independent
+            smart-contract audits, immutable deployment, and self-custody compliance reviews are
+            complete.
           </p>
         </section>
 
