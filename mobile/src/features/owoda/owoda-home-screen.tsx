@@ -1,11 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { useQuery } from '@tanstack/react-query'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
+import * as Clipboard from 'expo-clipboard'
 import * as Haptics from 'expo-haptics'
 import { router } from 'expo-router'
 import { useToast } from 'heroui-native/toast'
 import { useEffect, useState } from 'react'
 import { Pressable, RefreshControl, ScrollView, Share, Text, View } from 'react-native'
+import Animated, { FadeInDown } from 'react-native-reanimated'
 
 import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
 import { useTheme } from '@/features/shell/data-access/use-theme'
@@ -13,10 +15,12 @@ import { WalletUiConnectButton } from '@/features/wallet/ui/wallet-ui-connect-bu
 import { ellipsify } from '@/features/wallet/util/ellipsify'
 import {
   setDemoMainnetPreview,
+  setHasSeenHomeTips,
   setSoundboxEnabled,
   toggleHideBalances,
   useBusinessInfo,
   useDemoMainnetPreview,
+  useHasSeenHomeTips,
   useHideBalances,
   useOwodaMode,
   useSoundboxEnabled,
@@ -33,11 +37,13 @@ import {
   useWalletProfile,
 } from './data-access/use-owoda-queries'
 import { CoinGeckoAttribution } from './ui/coingecko-attribution'
+import { FirstOpenTipsCard } from './ui/first-open-tips-card'
 import { MerchantAnalyticsCard } from './ui/merchant-analytics-card'
 import { ModeTogglePill } from './ui/mode-toggle-pill'
 import { NairaAmount } from './ui/naira-amount'
 import { NairaConverterModal } from './ui/naira-converter-modal'
 import { OWODA_COLORS, PRESS_FEEDBACK, TABULAR_NUMS, cardElevation } from './ui/owoda-tokens'
+import { ReceiveAddressModal } from './ui/receive-address-modal'
 import { SkeletonBox, SkeletonListRows } from './ui/skeleton'
 import { TokenAvatar } from './ui/token-avatar'
 import { shareMerchantStatementCsv } from './util/export-merchant-csv'
@@ -56,12 +62,14 @@ export function OwodaHomeScreen() {
   const mode = useOwodaMode()
   const demoPreview = useDemoMainnetPreview()
   const hideBalances = useHideBalances()
+  const hasSeenHomeTips = useHasSeenHomeTips()
   const soundboxEnabled = useSoundboxEnabled()
   const { businessName } = useBusinessInfo()
   const clusterMode = clusterIdToMode(cluster.id)
 
   const address = account?.address?.toString()
   const [converterOpen, setConverterOpen] = useState(false)
+  const [receiveOpen, setReceiveOpen] = useState(false)
   const ratesQuery = useCoreMarketRates()
   const portfolioQuery = useWalletPortfolio(address, clusterMode, demoPreview)
   const activityQuery = useWalletActivity(address, demoPreview)
@@ -114,6 +122,21 @@ export function OwodaHomeScreen() {
   const targetSaveNgn = savingsQuery.data?.summary.totalCurrentValueNgn ?? 0
   const totalSavedNgn = safelockNgn + targetSaveNgn
   const totalSaveItems = safelockCount + targetSaveCount
+  const showingOfflineCache =
+    (ratesQuery.isError && Boolean(ratesQuery.data)) ||
+    (portfolioQuery.isError && Boolean(portfolioQuery.data))
+
+  async function copyAddressQuick() {
+    if (!address) return
+    await Clipboard.setStringAsync(address)
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+    toast.show({
+      label: 'Address copied',
+      description: 'Paste it anywhere to receive SOL or USDC.',
+      variant: 'success',
+      placement: 'bottom',
+    })
+  }
 
   return (
     <ScrollView
@@ -166,6 +189,33 @@ export function OwodaHomeScreen() {
         />
       </View>
 
+      {/* Calm Offline Cache Notice (shown only when serving saved data while offline) */}
+      {showingOfflineCache ? (
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 8,
+            backgroundColor: palette.surface,
+            borderRadius: 12,
+            paddingHorizontal: 12,
+            paddingVertical: 8,
+            borderWidth: 1,
+            borderColor: palette.hairline,
+          }}
+        >
+          <Ionicons name="cloud-offline-outline" size={14} color={palette.caution} />
+          <Text style={{ flex: 1, fontSize: 11, color: palette.muted }}>
+            Offline · showing last saved Naira rates. Pull down to refresh when back online.
+          </Text>
+        </View>
+      ) : null}
+
+      {/* Non-Blocking First-Open Quick Tips */}
+      {!hasSeenHomeTips ? (
+        <FirstOpenTipsCard onDismiss={() => setHasSeenHomeTips(true)} />
+      ) : null}
+
       {/* Disconnected Calm Welcome Sheet */}
       {!account ? (
         <View
@@ -195,7 +245,7 @@ export function OwodaHomeScreen() {
       {/* BUYER MODE: Calm, Unboxed Personal Finance Layout */}
       {account && mode === 'BUYER' ? (
         <>
-          <View style={{ gap: 14, paddingTop: 4 }}>
+          <Animated.View entering={FadeInDown.duration(240)} style={{ gap: 14, paddingTop: 4 }}>
             {/* Quiet Identity Row */}
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -205,8 +255,14 @@ export function OwodaHomeScreen() {
                 <Pressable
                   hitSlop={10}
                   onPress={() => {
+                    const nextHidden = !hideBalances
                     void Haptics.selectionAsync()
                     toggleHideBalances()
+                    toast.show({
+                      label: nextHidden ? 'Balances hidden' : 'Balances visible',
+                      variant: 'success',
+                      placement: 'bottom',
+                    })
                   }}
                 >
                   <Ionicons
@@ -217,8 +273,23 @@ export function OwodaHomeScreen() {
                 </Pressable>
               </View>
               <Pressable
-                onPress={() => router.push('/settings')}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}
+                onPress={() => {
+                  void Haptics.selectionAsync()
+                  setReceiveOpen(true)
+                }}
+                onLongPress={() => void copyAddressQuick()}
+                style={({ pressed }) => [
+                  {
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 5,
+                    backgroundColor: palette.subtle,
+                    paddingHorizontal: 9,
+                    paddingVertical: 4,
+                    borderRadius: 999,
+                  },
+                  pressed && PRESS_FEEDBACK,
+                ]}
               >
                 <Text style={{ fontSize: 12, fontWeight: '600', color: palette.ink }}>
                   {skrDomain ? skrDomain : ellipsify(address!, 4)}
@@ -226,6 +297,7 @@ export function OwodaHomeScreen() {
                 {sgtVerified ? (
                   <Ionicons name="shield-checkmark" size={13} color={palette.accent} />
                 ) : null}
+                <Ionicons name="copy-outline" size={12} color={palette.muted} />
               </Pressable>
             </View>
 
@@ -427,7 +499,7 @@ export function OwodaHomeScreen() {
               </View>
               <Ionicons name="chevron-forward" size={18} color={palette.accent} />
             </Pressable>
-          </View>
+          </Animated.View>
 
           {/* Compact Recent Activity Preview */}
           {(activityQuery.data?.entries.length ?? 0) > 0 ? (
@@ -584,8 +656,17 @@ export function OwodaHomeScreen() {
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 <Pressable
                   onPress={() => {
+                    const nextVal = !soundboxEnabled
                     void Haptics.selectionAsync()
-                    setSoundboxEnabled(!soundboxEnabled)
+                    setSoundboxEnabled(nextVal)
+                    toast.show({
+                      label: nextVal ? 'SoundBox enabled' : 'SoundBox muted',
+                      description: nextVal
+                        ? 'Confirmed Naira POS payments will be announced out loud.'
+                        : 'Voice alerts are paused.',
+                      variant: 'success',
+                      placement: 'bottom',
+                    })
                   }}
                   style={({ pressed }) => [
                     {
@@ -998,6 +1079,15 @@ export function OwodaHomeScreen() {
 
       <CoinGeckoAttribution observedAt={rates?.observedAt} />
       <NairaConverterModal visible={converterOpen} onClose={() => setConverterOpen(false)} />
+      {address ? (
+        <ReceiveAddressModal
+          visible={receiveOpen}
+          address={address}
+          skrDomain={skrDomain}
+          clusterMode={clusterMode}
+          onClose={() => setReceiveOpen(false)}
+        />
+      ) : null}
     </ScrollView>
   )
 }

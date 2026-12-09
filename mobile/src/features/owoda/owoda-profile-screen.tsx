@@ -1,5 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
+import * as Clipboard from 'expo-clipboard'
 import * as Haptics from 'expo-haptics'
 import { router } from 'expo-router'
 import { useToast } from 'heroui-native/toast'
@@ -9,7 +10,6 @@ import {
   Alert,
   Pressable,
   ScrollView,
-  Share,
   Switch,
   Text,
   TextInput,
@@ -25,19 +25,23 @@ import { formatError } from '@/features/wallet/util/format-error'
 import { getApiBaseUrl, owodaApi } from './data-access/owoda-api'
 import {
   setBusinessInfo,
+  setHasSeenHomeTips,
   setOnboardingCompleted,
   setSoundboxEnabled,
   useBusinessInfo,
   useSoundboxEnabled,
 } from './data-access/owoda-store'
 import {
+  clusterIdToMode,
   useResolveSkrAddressBackend,
   useUpdateWalletProfile,
   useWalletProfile,
 } from './data-access/use-owoda-queries'
 import { CoinGeckoAttribution } from './ui/coingecko-attribution'
+import { FeedbackModal } from './ui/feedback-modal'
 import { ModeTogglePill } from './ui/mode-toggle-pill'
 import { OWODA_COLORS } from './ui/owoda-tokens'
+import { ReceiveAddressModal } from './ui/receive-address-modal'
 import { speakSoundboxTest } from './util/soundbox'
 
 export function OwodaProfileScreen() {
@@ -54,6 +58,9 @@ export function OwodaProfileScreen() {
   const [bizNameDraft, setBizNameDraft] = useState<string | null>(null)
   const [bizCategoryDraft, setBizCategoryDraft] = useState<string | null>(null)
   const [verifyingSgt, setVerifyingSgt] = useState(false)
+  const [feedbackOpen, setFeedbackOpen] = useState(false)
+  const [receiveOpen, setReceiveOpen] = useState(false)
+  const clusterMode = clusterIdToMode(cluster.id)
 
   const profileQuery = useWalletProfile(address)
   const skrQuery = useResolveSkrAddressBackend(address)
@@ -222,19 +229,46 @@ export function OwodaProfileScreen() {
                   {address}
                 </Text>
               </View>
-              <Pressable
-                onPress={() => void Share.share({ message: address })}
-                style={{
-                  width: 36,
-                  height: 36,
-                  borderRadius: 10,
-                  backgroundColor: palette.subtle,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <Ionicons name="copy-outline" size={16} color={palette.ink} />
-              </Pressable>
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <Pressable
+                  onPress={() => {
+                    void Haptics.selectionAsync()
+                    setReceiveOpen(true)
+                  }}
+                  style={{
+                    width: 36,
+                    height: 36,
+                    borderRadius: 10,
+                    backgroundColor: palette.subtle,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Ionicons name="qr-code-outline" size={16} color={palette.ink} />
+                </Pressable>
+                <Pressable
+                  onPress={async () => {
+                    await Clipboard.setStringAsync(address)
+                    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+                    toast.show({
+                      label: 'Address copied',
+                      description: 'Paste it anywhere to receive SOL or USDC.',
+                      variant: 'success',
+                      placement: 'bottom',
+                    })
+                  }}
+                  style={{
+                    width: 36,
+                    height: 36,
+                    borderRadius: 10,
+                    backgroundColor: palette.subtle,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Ionicons name="copy-outline" size={16} color={palette.ink} />
+                </Pressable>
+              </View>
             </View>
 
             <Pressable
@@ -489,6 +523,14 @@ export function OwodaProfileScreen() {
                 onValueChange={(v) => {
                   void Haptics.selectionAsync()
                   setSoundboxEnabled(v)
+                  toast.show({
+                    label: v ? 'SoundBox enabled' : 'SoundBox muted',
+                    description: v
+                      ? 'Confirmed POS payments will be announced out loud.'
+                      : 'Voice announcements are paused.',
+                    variant: 'success',
+                    placement: 'bottom',
+                  })
                 }}
                 trackColor={{ true: palette.accent, false: palette.hairline }}
               />
@@ -532,6 +574,64 @@ export function OwodaProfileScreen() {
           <Pressable
             onPress={() => {
               void Haptics.selectionAsync()
+              setHasSeenHomeTips(false)
+              toast.show({
+                label: 'Quick tips restored',
+                description: 'Open the Home tab to view the first-time quick tips.',
+                variant: 'success',
+                placement: 'bottom',
+              })
+            }}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              paddingHorizontal: 16,
+              paddingVertical: 14,
+              borderBottomWidth: 1,
+              borderBottomColor: palette.hairline,
+            }}
+          >
+            <View>
+              <Text style={{ fontSize: 14, fontWeight: '600', color: palette.ink }}>
+                Show Quick Tips Again
+              </Text>
+              <Text style={{ fontSize: 12, color: palette.muted, marginTop: 1 }}>
+                Re-enable the helpful Home screen quick guide
+              </Text>
+            </View>
+            <Ionicons name="bulb-outline" size={18} color={palette.accent} />
+          </Pressable>
+
+          <Pressable
+            onPress={() => {
+              void Haptics.selectionAsync()
+              setFeedbackOpen(true)
+            }}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              paddingHorizontal: 16,
+              paddingVertical: 14,
+              borderBottomWidth: 1,
+              borderBottomColor: palette.hairline,
+            }}
+          >
+            <View>
+              <Text style={{ fontSize: 14, fontWeight: '600', color: palette.ink }}>
+                Send Feedback / Report a Bug
+              </Text>
+              <Text style={{ fontSize: 12, color: palette.muted, marginTop: 1 }}>
+                Share ideas, bugs, or join our Mainnet waitlist
+              </Text>
+            </View>
+            <Ionicons name="chatbubble-ellipses-outline" size={18} color={palette.accent} />
+          </Pressable>
+
+          <Pressable
+            onPress={() => {
+              void Haptics.selectionAsync()
               setOnboardingCompleted(false)
             }}
             style={{
@@ -567,6 +667,16 @@ export function OwodaProfileScreen() {
       </View>
 
       <CoinGeckoAttribution />
+      <FeedbackModal visible={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
+      {address ? (
+        <ReceiveAddressModal
+          visible={receiveOpen}
+          address={address}
+          skrDomain={skrDomain}
+          clusterMode={clusterMode}
+          onClose={() => setReceiveOpen(false)}
+        />
+      ) : null}
     </ScrollView>
   )
 }

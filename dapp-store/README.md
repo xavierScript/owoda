@@ -17,9 +17,10 @@ Owoda is structured to submit directly to the **Solana dApp Store** (`https://pu
   > - **Owoda Save (SafeLock & Target Save):** Lock SOL in non-custodial timed vaults or save toward Naira goals with weekly reminders and live FX tracking.
   > - **Check Before You Buy:** Scan or paste any token address for a plain-English CoinGecko safety check, top 10 holders, liquidity depth, and live buy/sell tape.
   > - **Send & Split ₦:** Transfer to `.skr` names or saved contacts, or split group bills between 2–12 friends with one WhatsApp link.
-  > - **Merchant POS & SoundBox:** Enter Naira totals on a built-in counter keypad, hear spoken payment confirmations out loud on settlement, and export CSV sales statements. Free P2P & Save; 0.25% POS fee (capped ₦500), and **0% POS fee for Verified Seeker Genesis Token merchants**.
+  > - **Merchant POS, SoundBox & Analytics:** Enter Naira totals on a built-in counter keypad, hear spoken payment confirmations out loud on settlement, track 7-day sales & token mix, and export CSV statements. Free P2P & Save; 0.25% POS fee (capped ₦500), and **0% POS fee for Verified Seeker Genesis Token merchants**.
+  > - **Built for Real Networks:** Instant MMKV offline rate caching, 1-tap Receive QR & address copy with incoming SOL notifications, and first-open quick tips.
 - **Release Notes (`--whats-new`):**
-  > Initial Owoda v1.1 release featuring Naira-first portfolio tracking, Owoda Save (SafeLock & Target Save), Owoda SoundBox spoken POS confirmations, Naira FX Shield, Split Bill, Saved Beneficiaries, Balance Privacy, Token Safety Guard, and Verified Seeker 0% POS fees.
+  > Initial Owoda v1.1 release featuring Naira-first portfolio tracking, offline rate cache, incoming SOL alerts, Owoda Save (SafeLock & Target Save), Owoda SoundBox spoken POS confirmations, 7-day Merchant Sales Analytics, Naira FX Shield, Split Bill, Saved Beneficiaries, Balance Privacy, Token Safety Guard, and Verified Seeker 0% POS fees.
 - **Privacy Policy URL:** `https://<your-vercel-domain>/privacy` (source: `web/src/app/privacy/page.tsx`)
 - **Support / Website URL:** `https://<your-vercel-domain>`
 

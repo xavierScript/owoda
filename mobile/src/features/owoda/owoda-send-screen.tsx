@@ -12,6 +12,7 @@ import {
   TextInput,
   View,
 } from 'react-native'
+import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated'
 
 import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
 import { useTheme } from '@/features/shell/data-access/use-theme'
@@ -233,7 +234,8 @@ export function OwodaSendScreen() {
         style={{ flex: 1, backgroundColor: palette.canvas }}
         contentContainerStyle={{ padding: 18, gap: 18 }}
       >
-        <View
+        <Animated.View
+          entering={FadeInDown.duration(260)}
           style={{
             backgroundColor: palette.surface,
             borderRadius: 22,
@@ -244,18 +246,19 @@ export function OwodaSendScreen() {
           }}
         >
           <View style={{ alignItems: 'center', gap: 8 }}>
-            <View
+            <Animated.View
+              entering={ZoomIn.springify().damping(14)}
               style={{
-                width: 44,
-                height: 44,
-                borderRadius: 22,
+                width: 48,
+                height: 48,
+                borderRadius: 24,
                 backgroundColor: palette.accentSoft,
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
             >
-              <Ionicons name="checkmark" size={24} color={palette.positive} />
-            </View>
+              <Ionicons name="checkmark" size={26} color={palette.positive} />
+            </Animated.View>
             <Text style={{ fontSize: 16, fontWeight: '800', color: palette.ink }}>
               Transfer Confirmed
             </Text>
@@ -375,7 +378,7 @@ export function OwodaSendScreen() {
               Send Another Transfer
             </Text>
           </Pressable>
-        </View>
+        </Animated.View>
 
         <CoinGeckoAttribution observedAt={ratesQuery.data?.observedAt} />
       </ScrollView>

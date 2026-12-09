@@ -36,6 +36,7 @@ import {
   useRecordSavingsDeposit,
   useSavingsPots,
 } from './data-access/use-owoda-queries'
+import { ActionSuccessModal, type ActionSuccessPayload } from './ui/action-success-modal'
 import { CoinGeckoAttribution } from './ui/coingecko-attribution'
 import { NairaAmount } from './ui/naira-amount'
 import { OWODA_COLORS, PRESS_FEEDBACK, TABULAR_NUMS, cardElevation } from './ui/owoda-tokens'
@@ -233,6 +234,7 @@ function SafeLockSubView() {
   const [topUpVault, setTopUpVault] = useState<OnChainSafeLock | null>(null)
   const [topUpNgnStr, setTopUpNgnStr] = useState('10000')
   const [busyPda, setBusyPda] = useState<string | null>(null)
+  const [successModal, setSuccessModal] = useState<ActionSuccessPayload | null>(null)
 
   useEffect(() => {
     const timer = setInterval(() => setNowSec(Math.floor(Date.now() / 1000)), 1000)
@@ -291,11 +293,10 @@ function SafeLockSubView() {
       setCreateOpen(false)
       void qc.invalidateQueries({ queryKey: ['owoda', 'safelocks'] })
       void qc.invalidateQueries({ queryKey: ['owoda', 'portfolio'] })
-      toast.show({
-        label: 'SafeLock active',
-        description: `Personal vault ${ellipsify(res.vaultPda, 5)} created and funded.`,
-        variant: 'success',
-        placement: 'bottom',
+      setSuccessModal({
+        title: 'SafeLock Vault Active!',
+        amountLabel: formatNgn(depositNgn),
+        subtitle: `"${labelInput.trim()}" (${ellipsify(res.vaultPda, 5)}) is now time-locked on Solana.`,
       })
     } catch (err) {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
@@ -335,14 +336,14 @@ function SafeLockSubView() {
         amountLamports: lamportsToAdd,
       })
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+      const toppedLabel = topUpVault.label
       setTopUpVault(null)
       void qc.invalidateQueries({ queryKey: ['owoda', 'safelocks'] })
       void qc.invalidateQueries({ queryKey: ['owoda', 'portfolio'] })
-      toast.show({
-        label: 'SafeLock topped up',
-        description: `Added ${(Number(lamportsToAdd) / 1e9).toFixed(4)} SOL to "${topUpVault.label}".`,
-        variant: 'success',
-        placement: 'bottom',
+      setSuccessModal({
+        title: 'SafeLock Topped Up!',
+        amountLabel: formatNgn(ngn),
+        subtitle: `Added ${(Number(lamportsToAdd) / 1e9).toFixed(4)} SOL to "${toppedLabel}".`,
       })
     } catch (err) {
       toast.show({
@@ -385,11 +386,11 @@ function SafeLockSubView() {
       )
       void qc.invalidateQueries({ queryKey: ['owoda', 'safelocks'] })
       void qc.invalidateQueries({ queryKey: ['owoda', 'portfolio'] })
-      toast.show({
-        label: 'Funds withdrawn!',
-        description: `"${vault.label}" closed and your full SOL balance returned to your wallet.`,
-        variant: 'success',
-        placement: 'bottom',
+      const withdrawnSol = Number(vault.depositedLamports) / 1e9
+      setSuccessModal({
+        title: 'SafeLock Withdrawn!',
+        amountLabel: solPriceNgn > 0 ? formatNgn(withdrawnSol * solPriceNgn) : `${withdrawnSol.toFixed(4)} SOL`,
+        subtitle: `"${vault.label}" closed and your full SOL balance was returned to your wallet.`,
       })
     } catch (err) {
       toast.show({
@@ -1033,6 +1034,7 @@ function SafeLockSubView() {
           </View>
         </KeyboardAvoidingView>
       </Modal>
+      <ActionSuccessModal payload={successModal} onClose={() => setSuccessModal(null)} />
     </>
   )
 }
@@ -1062,6 +1064,7 @@ function TargetSaveSubView() {
     clusterMode === 'mainnet' ? 'USDC' : 'SOL',
   )
   const [reminderDay, setReminderDay] = useState<number | null>(1) // Monday default
+  const [successModal, setSuccessModal] = useState<ActionSuccessPayload | null>(null)
 
   const [topUpPot, setTopUpPot] = useState<SavingsPotRecord | null>(null)
   const [topUpNgnStr, setTopUpNgnStr] = useState('15000')
@@ -1099,12 +1102,12 @@ function TargetSaveSubView() {
       }
 
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+      const createdName = goalName.trim()
       setCreateOpen(false)
-      toast.show({
-        label: 'Target Save goal created',
-        description: `Saving toward ${formatNgn(targetNgn)} in ${effectiveSymbol}.`,
-        variant: 'success',
-        placement: 'bottom',
+      setSuccessModal({
+        title: 'Target Save Goal Ready!',
+        amountLabel: formatNgn(targetNgn),
+        subtitle: `Started "${createdName}" in ${effectiveSymbol}${reminderDay !== null ? ' with weekly reminders' : ''}.`,
       })
     } catch (err) {
       toast.show({
@@ -1159,12 +1162,13 @@ function TargetSaveSubView() {
       })
 
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+      const savedPotName = topUpPot.name
+      const savedSymbol = topUpPot.tokenSymbol
       setTopUpPot(null)
-      toast.show({
-        label: 'Target Save topped up',
-        description: `Verified ${formattedQty} ${topUpPot.tokenSymbol} (${formatNgn(ngn)}) on Solana.`,
-        variant: 'success',
-        placement: 'bottom',
+      setSuccessModal({
+        title: 'Savings Verified!',
+        amountLabel: formatNgn(ngn),
+        subtitle: `Logged ${formattedQty} ${savedSymbol} toward "${savedPotName}" on Solana.`,
       })
     } catch (err) {
       toast.show({
@@ -1726,6 +1730,7 @@ function TargetSaveSubView() {
           </View>
         </KeyboardAvoidingView>
       </Modal>
+      <ActionSuccessModal payload={successModal} onClose={() => setSuccessModal(null)} />
     </>
   )
 }

@@ -1,10 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
+import * as Clipboard from 'expo-clipboard'
 import * as Haptics from 'expo-haptics'
 import { useLocalSearchParams } from 'expo-router'
 import { useToast } from 'heroui-native/toast'
 import { useState } from 'react'
-import { Pressable, ScrollView, Share, Text, View } from 'react-native'
+import { Pressable, ScrollView, Text, View } from 'react-native'
 
 import { useTheme } from '@/features/shell/data-access/use-theme'
 import {
@@ -142,7 +143,16 @@ export function OwodaTokenScreen() {
                 <Text style={{ fontWeight: '600', color: palette.muted }}>{intel.symbol}</Text>
               </Text>
               <Pressable
-                onPress={() => void Share.share({ message: intel.mint })}
+                onPress={async () => {
+                  await Clipboard.setStringAsync(intel.mint)
+                  void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+                  toast.show({
+                    label: 'Token address copied',
+                    description: `${intel.symbol} address copied to clipboard.`,
+                    variant: 'success',
+                    placement: 'bottom',
+                  })
+                }}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 }}
               >
                 <Text style={{ fontFamily: 'monospace', fontSize: 11, color: palette.muted }}>

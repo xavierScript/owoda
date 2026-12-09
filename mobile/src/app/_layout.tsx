@@ -4,15 +4,19 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import { Tabs } from 'expo-router/js-tabs'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { AppProviders } from '@/features/core/data-access/app-providers'
+import { useIncomingSolWatcher } from '@/features/owoda/data-access/use-incoming-sol-watcher'
 import { useHasCompletedOnboarding, useOwodaMode } from '@/features/owoda/data-access/owoda-store'
 import { OwodaOnboardingScreen } from '@/features/owoda/owoda-onboarding-screen'
+import { OwodaErrorBoundary } from '@/features/owoda/ui/owoda-error-boundary'
 import { useTheme } from '@/features/shell/data-access/use-theme'
 
 export default function Layout() {
   return (
-    <AppProviders>
-      <RootGate />
-    </AppProviders>
+    <OwodaErrorBoundary>
+      <AppProviders>
+        <RootGate />
+      </AppProviders>
+    </OwodaErrorBoundary>
   )
 }
 
@@ -27,6 +31,7 @@ function RootGate() {
 }
 
 function AppTabs() {
+  useIncomingSolWatcher()
   const { backgroundColor, hairlineColor, mutedColor, surfaceColor, tintColor } = useTheme()
   const mode = useOwodaMode()
   const insets = useSafeAreaInsets()

@@ -1,14 +1,30 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { owodaApi, type PriceAlertRecord, type WalletProfile } from './owoda-api'
+import { readOfflineSnapshot, writeOfflineSnapshot } from './offline-cache'
+import {
+  owodaApi,
+  type FxShieldResponse,
+  type MarketRatesResponse,
+  type MerchantInsightsResponse,
+  type PriceAlertRecord,
+  type WalletPortfolioResponse,
+  type WalletProfile,
+} from './owoda-api'
 
 export function clusterIdToMode(clusterId?: string): 'devnet' | 'mainnet' {
   return clusterId?.includes('mainnet') ? 'mainnet' : 'devnet'
 }
 
 export function useCoreMarketRates() {
+  const cached = readOfflineSnapshot<MarketRatesResponse>('rates')
   return useQuery({
     queryKey: ['owoda', 'rates'],
-    queryFn: () => owodaApi.getCoreRates(),
+    queryFn: async () => {
+      const data = await owodaApi.getCoreRates()
+      writeOfflineSnapshot('rates', data)
+      return data
+    },
+    initialData: cached?.data,
+    initialDataUpdatedAt: cached?.cachedAt,
     staleTime: 20_000,
     refetchInterval: 45_000,
   })
@@ -41,10 +57,18 @@ export function useTokenOhlcv(mint?: string, range: '1h' | '24h' | '7d' = '24h')
 }
 
 export function useWalletPortfolio(address?: string, cluster: 'devnet' | 'mainnet' = 'devnet', previewDemo = false) {
+  const cacheKey = address ? `portfolio:${cluster}:${address}:${previewDemo ? 'demo' : 'live'}` : ''
+  const cached = cacheKey ? readOfflineSnapshot<WalletPortfolioResponse>(cacheKey) : null
   return useQuery({
     queryKey: ['owoda', 'portfolio', cluster, address, previewDemo],
-    queryFn: () => owodaApi.getWalletPortfolio(address!, cluster, previewDemo),
+    queryFn: async () => {
+      const data = await owodaApi.getWalletPortfolio(address!, cluster, previewDemo)
+      if (cacheKey) writeOfflineSnapshot(cacheKey, data)
+      return data
+    },
     enabled: Boolean(address),
+    initialData: cached?.data,
+    initialDataUpdatedAt: cached?.cachedAt,
     staleTime: 15_000,
     refetchInterval: 45_000,
   })
@@ -107,10 +131,18 @@ export function useVerifyInvoice() {
 }
 
 export function useMerchantInsights(address?: string) {
+  const cacheKey = address ? `merchant-insights:${address}` : ''
+  const cached = cacheKey ? readOfflineSnapshot<MerchantInsightsResponse>(cacheKey) : null
   return useQuery({
     queryKey: ['owoda', 'merchant-insights', address],
-    queryFn: () => owodaApi.getMerchantInsights(address!),
+    queryFn: async () => {
+      const data = await owodaApi.getMerchantInsights(address!)
+      if (cacheKey) writeOfflineSnapshot(cacheKey, data)
+      return data
+    },
     enabled: Boolean(address),
+    initialData: cached?.data,
+    initialDataUpdatedAt: cached?.cachedAt,
     staleTime: 15_000,
     refetchInterval: 30_000,
   })
@@ -256,9 +288,17 @@ export function useWalletActivity(address?: string, previewDemo = false) {
 }
 
 export function useFxShield(days: 30 | 90 | 365 = 90, baseNgn = 500_000) {
+  const cacheKey = `fx-shield:${days}:${baseNgn}`
+  const cached = readOfflineSnapshot<FxShieldResponse>(cacheKey)
   return useQuery({
     queryKey: ['owoda', 'fx-shield', days, baseNgn],
-    queryFn: () => owodaApi.getFxShield(days, baseNgn),
+    queryFn: async () => {
+      const data = await owodaApi.getFxShield(days, baseNgn)
+      writeOfflineSnapshot(cacheKey, data)
+      return data
+    },
+    initialData: cached?.data,
+    initialDataUpdatedAt: cached?.cachedAt,
     staleTime: 5 * 60_000,
   })
 }

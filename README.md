@@ -32,7 +32,7 @@
 
 Nigerian crypto earners, freelancers, and small business owners hold SOL and USDC on Solana yet **live, budget, split bills, save for rent, and price goods in ₦ Naira**.
 
-- **Personal Mode (Buyer):** Live Naira balances & PnL with 1-tap **Balance Privacy (`₦ •••••`)**, **Owoda Save** (**SafeLock** on-chain timed SOL vaults + **Target Save** goals with weekly reminders), **Send in ₦** to `.skr` names or **Saved Beneficiaries**, **Split Bill & Request ₦** (`1–12` people via QR/WhatsApp), **Naira FX Shield**, **Token Safety Guard** (liquidity, top 10 whale holders, live buy/sell tape), **Tokenized US Stocks & Gold in ₦**, and **Price Watch** push alerts.
+- **Personal Mode (Buyer):** Live Naira balances & Profit with 1-tap **Balance Privacy (`₦ •••••`)**, **MMKV offline snapshot cache** for spotty networks, **Receive SOL QR & 1-tap copy address** with automatic **incoming SOL notifications**, **Owoda Save** (**SafeLock** on-chain timed SOL vaults + **Target Save** goals with weekly reminders), **Send in ₦** to `.skr` names or **Saved Beneficiaries**, **Split Bill & Request ₦** (`1–12` people via QR/WhatsApp), **Naira FX Shield**, **Token Safety Guard** (liquidity, top 10 whale holders, live buy/sell tape), **Tokenized US Stocks & Gold in ₦**, and **Price Watch** push alerts.
 - **Business Mode (Merchant POS):** Built-in phone-native ₦ POS keypad (zero soft keyboard), expiring **Solana Pay** QR invoices, **Owoda SoundBox** spoken Nigerian-English voice confirmation on verified on-chain settlement (eliminating fake transfer screenshots), **Sales Analytics** (7-day Naira bar chart, paid conversion rate, token payment mix, net take-home vs. fees, and receipt-time ₦ vs. live crypto holding value shift), and 1-tap **RFC-4180 CSV statement export**.
 
 ---
@@ -50,6 +50,8 @@ Nigerian crypto earners, freelancers, and small business owners hold SOL and USD
 ---
 
 ## Field Testing & Early User Feedback (Dec 2026)
+
+- **Early Tester Feedback & Mainnet Waitlist Form:** [forms.gle/ujbvGA45rC83uyuT8](https://forms.gle/ujbvGA45rC83uyuT8) *(also accessible in-app under **Profile → Send Feedback / Report a Bug**)*
 
 > Replace these placeholders after running 5-minute hands-on APK tests with 3–5 real Nigerian users before submission:
 >
@@ -88,7 +90,7 @@ All CoinGecko calls run strictly through the **Owoda Render Backend Proxy** (`ap
   - **Seeker Genesis Token (SGT)**: Server-side SIWS + mainnet Token-2022 SGT check (`@solana/wallet-standard-util` & `@solana-mobile/skr-genesis-token`) awarding the **Verified Seeker** badge and **`0%` Merchant POS fee waiver**.
   - **`.skr` Seeker Domains**: Live non-cached mainnet forward resolution + cached reverse resolution via `@solana-mobile/skr-domain`.
   - **`SKR` Token**: Native tracked, charted, and safety-audited asset (`SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3`).
-- **Phone-Only Native Hardware**: Live Android Camera QR Scanner (`expo-camera`), **Owoda SoundBox** spoken Naira confirmations (`expo-speech`), Haptics (`expo-haptics`), Push & Weekly Savings Reminders (`expo-notifications`), and Android Share Sheet receipts & CSV export.
+- **Phone-Only Native Hardware & Reliability**: Live Android Camera QR Scanner (`expo-camera`), **Owoda SoundBox** spoken Naira confirmations (`expo-speech`), 1-tap Clipboard & Receive QR (`expo-clipboard` + `react-native-qrcode-svg`), Haptics (`expo-haptics`), Push, Incoming SOL & Weekly Savings Reminders (`expo-notifications`), MMKV offline rate caching (`react-native-mmkv`), branded Error Boundary recovery, and Android Share Sheet receipts & CSV export.
 - **Solana dApp Store Ready**: Dedicated `dapp-store` APK build profile in [mobile/eas.json](mobile/eas.json), publishing guide & store copy in [dapp-store/README.md](dapp-store/README.md), store icon & 1200×600 feature banner in `dapp-store/assets/`, and live Privacy Policy in `web/`.
 
 > **Hardware & Seeker Testing Transparency:** Owoda was built and end-to-end tested on standard Android hardware + Solana Mobile Fake Wallet (no physical Seeker device on hand). Live `SKR` Naira pricing/safety, live mainnet `.skr` domain resolution (`@solana-mobile/skr-domain`), and the full server-side SIWS + Token-2022 SGT verification flow (`@solana-mobile/skr-genesis-token`, verified on the standard-wallet non-SGT path) run live on our Render backend; positive SGT ownership (`0%` POS fee waiver) is implemented to the official Solana Mobile SDK specification and ready to verify in one tap by any judge running Owoda on a Seeker device.

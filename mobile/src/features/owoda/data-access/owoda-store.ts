@@ -48,6 +48,7 @@ export const $demoMainnetPreview = atom<boolean>(readBool('demoMainnetPreview', 
 export const $businessName = atom<string>(readString('businessName', 'Owoda Store'))
 export const $businessCategory = atom<string>(readString('businessCategory', 'Retail & Dining'))
 export const $hasCompletedOnboarding = atom<boolean>(readBool('hasCompletedOnboarding', false))
+export const $hasSeenHomeTips = atom<boolean>(readBool('hasSeenHomeTips', false))
 export const $soundboxEnabled = atom<boolean>(readBool('soundboxEnabled', true))
 export const $hideBalances = atom<boolean>(readBool('hideBalances', false))
 export const $beneficiaries = atom<BeneficiaryRecord[]>(readBeneficiaries())
@@ -72,6 +73,11 @@ export function setBusinessInfo(name: string, category: string) {
 export function setOnboardingCompleted(completed: boolean) {
   $hasCompletedOnboarding.set(completed)
   storage.set('hasCompletedOnboarding', completed)
+}
+
+export function setHasSeenHomeTips(seen: boolean) {
+  $hasSeenHomeTips.set(seen)
+  storage.set('hasSeenHomeTips', seen)
 }
 
 export function setSoundboxEnabled(enabled: boolean) {
@@ -150,6 +156,10 @@ export function useBusinessInfo() {
 
 export function useHasCompletedOnboarding() {
   return useStore($hasCompletedOnboarding)
+}
+
+export function useHasSeenHomeTips() {
+  return useStore($hasSeenHomeTips)
 }
 
 export function useSoundboxEnabled() {

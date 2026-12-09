@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { COINGECKO_REFERRAL_URL, GITHUB_REPO_URL } from '@/lib/links'
+import { COINGECKO_REFERRAL_URL, FEEDBACK_FORM_URL, GITHUB_REPO_URL } from '@/lib/links'
 
 export function SiteFooter() {
   return (
@@ -57,6 +57,16 @@ export function SiteFooter() {
                 <Link href="/privacy" className="hover:text-[#141A16]">
                   Privacy policy
                 </Link>
+              </li>
+              <li>
+                <a
+                  href={FEEDBACK_FORM_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-[#141A16]"
+                >
+                  Tester feedback &amp; waitlist
+                </a>
               </li>
               <li>
                 <a

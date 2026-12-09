@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { useMemo } from 'react'
 import { Text, View } from 'react-native'
+import Animated, { FadeInDown } from 'react-native-reanimated'
 
 import { useTheme } from '@/features/shell/data-access/use-theme'
 import type { MerchantDailySalesPoint, MerchantInsightsResponse } from '../data-access/owoda-api'
@@ -77,7 +78,8 @@ export function MerchantAnalyticsCard({
   )
 
   return (
-    <View
+    <Animated.View
+      entering={FadeInDown.duration(260)}
       style={[
         {
           backgroundColor: palette.surface,
@@ -336,6 +338,6 @@ export function MerchantAnalyticsCard({
           ) : null}
         </>
       )}
-    </View>
+    </Animated.View>
   )
 }
