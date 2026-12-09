@@ -4,7 +4,7 @@ import { SiteFooter } from '@/components/site-footer'
 import { SiteHeader } from '@/components/site-header'
 import './globals.css'
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://owoda.vercel.app'
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://useowoda.vercel.app'
 
 export const viewport: Viewport = {
   themeColor: '#0E5E45',

@@ -21,8 +21,8 @@ Owoda is structured to submit directly to the **Solana dApp Store** (`https://pu
   > - **Built for Real Networks:** Instant MMKV offline rate caching, 1-tap Receive QR & address copy with incoming SOL notifications, and first-open quick tips.
 - **Release Notes (`--whats-new`):**
   > Initial Owoda v1.1 release featuring Naira-first portfolio tracking, offline rate cache, incoming SOL alerts, Owoda Save (SafeLock & Target Save), Owoda SoundBox spoken POS confirmations, 7-day Merchant Sales Analytics, Naira FX Shield, Split Bill, Saved Beneficiaries, Balance Privacy, Token Safety Guard, and Verified Seeker 0% POS fees.
-- **Privacy Policy URL:** `https://<your-vercel-domain>/privacy` (source: `web/src/app/privacy/page.tsx`)
-- **Support / Website URL:** `https://<your-vercel-domain>`
+- **Privacy Policy URL:** `https://useowoda.vercel.app/privacy` (source: `web/src/app/privacy/page.tsx`)
+- **Support / Website URL:** `https://useowoda.vercel.app`
 
 ## Visual Assets Ready in `dapp-store/assets/`
 
