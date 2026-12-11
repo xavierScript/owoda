@@ -52,13 +52,13 @@ Nigerian crypto earners, freelancers, and small business owners hold SOL and USD
 ## Field Testing & Early User Feedback (Dec 2026)
 
 - **Early Tester Feedback & Mainnet Waitlist Form:** [forms.gle/ujbvGA45rC83uyuT8](https://forms.gle/ujbvGA45rC83uyuT8) *(also accessible in-app under **Profile → Send Feedback / Report a Bug**)*
-- **Hands-On Android APK Installs:** `3/3` early respondents installed and tested the standalone APK on real Android phones and signed up for Mainnet early access.
-- **Top Standout Features:** **Live Naira balances & profit (`66.7%`)** and **Owoda Save — SafeLock & Target Save (`66.7%`)**; one tester noted the app *"feels smooth, easy, and straight to the point."*
-- **Top Requested Mainnet Features:** **Everyday Nigerian bills with crypto — airtime, data, electricity, cable TV (`66.7%`)**, **Direct Naira bank payouts via licensed partners (`66.7%`)**, and **Pay with any token at a shop counter (`33.3%`)** — directly validating our Phase 1–3 roadmap.
+- **Early Traction:** `4` early respondents (`3` hands-on Android APK installs on real phones + `1` Mainnet waitlist signup, `4/4` Mainnet early-access opt-ins, average clarity rating `3.75/5`).
+- **Top Standout Features:** **Owoda Save — SafeLock & Target Save (`75%`)**, **Live Naira balances & profit (`50%`)**, and **Naira FX Shield (`25%`)**. Testers noted *"Feels smooth, easy, and straight to the point"* and *"Overall, navigating Owoda has been seamless."*
+- **Top Requested Mainnet Features:** **Everyday Nigerian bills with crypto — airtime, data, electricity, cable TV (`75%`)**, **Direct Naira bank payouts via licensed partners (`50%`)**, **Pay with any token at a shop counter (`25%`)**, plus an unprompted write-in asking for **in-app stock investing while spending & saving** — directly validating our CoinGecko Tokenized Stocks & Gold (RWA) layer and Phase 1–3 roadmap.
 - **Shipped in `v1.1.1` Directly From Tester Feedback:**
-  1. **Faster, Value-First Onboarding:** Two testers flagged that the 4-step setup felt heavy and didn't immediately answer *"Why am I here?"* → Rebuilt into a **2-screen plain-English flow** showing exact everyday Naira use-cases up front, with *"Try Live Demo First"* auto-enabling `Demo Portfolio` so explorers never hit an empty `₦0` screen.
-  2. **Discreet Android Tap Feel:** Removed noisy motor vibrations from onboarding cards and routine navigation taps, reserving crisp haptics for completed financial actions and copies.
-  3. **Smoother Phantom / MWA Devnet Signing:** Eliminated cross-RPC `minContextSlot` stalls (`0n`), wired live `useowoda.vercel.app` + app icon into MWA `AppIdentity`, reduced confirmation RPC polling load, and added clear Devnet guidance for Phantom users.
+  1. **Faster, Value-First Onboarding:** Two testers flagged that the 4-step setup felt heavy and didn't immediately answer *"Why am I here?"* → Rebuilt into a **2-screen plain-English flow** showing exact everyday Naira use-cases up front, with *"Try Live Demo First"* auto-enabling a live disconnected `Demo Portfolio` so explorers never hit an empty `₦0` screen.
+  2. **Discreet Android Tap Feel:** Removed noisy motor vibrations from onboarding cards and routine navigation taps app-wide, reserving crisp haptics for completed financial actions and copies.
+  3. **Smoother Phantom / MWA Devnet Signing:** Eliminated cross-RPC `minContextSlot` stalls (`0n`), wired live `useowoda.vercel.app` + app icon into MWA `AppIdentity` & SIWS config, reduced confirmation RPC polling load, and added clear Devnet guidance for Phantom users.
 
 ---
 
@@ -156,4 +156,4 @@ npx eas-cli build --platform android --profile dapp-store
   - **Yellowstone gRPC Real-Time Indexing:** Upgrade merchant verification from HTTP polling to Triton Yellowstone Geyser gRPC streaming for sub-second settlement detection and instant SoundBox voice announcements.
   - **Everyday Nigerian Bills with Crypto:** Spend SOL or USDC directly in ₦ for **airtime, mobile data (MTN, Airtel, Glo, 9mobile), prepaid/postpaid DISCO electricity tokens, and cable TV (DStv/GOtv/Startimes)** via licensed Nigerian bill-payment aggregators.
   - **Tiered KYC & Regulated Naira Off-Ramps:** Isolate all NGN bank payouts behind **SEC/CBN-compliant licensed partners (e.g., Yellow Card)** with optional NIN/BVN tiered KYC, keeping Owoda's core on-chain wallet and savings tools strictly self-custodial.
-  - **Any-Token Merchant Settlement:** Jupiter-routed *"pay with any SPL token, settle in USDC"* checkout.
+  - **Any-Token Checkout & 1-Tap RWA Investing:** Jupiter-routed *"pay with any SPL token, settle in USDC"* merchant checkout plus 1-tap buying of tokenized US stocks & gold directly from Owoda's live Naira Markets.
