@@ -48,7 +48,7 @@ npx eas-cli build --platform android --profile dapp-store
 Download the APK from EAS and verify it is signed with your dedicated dApp Store keystore (never `CN=Android Debug`):
 
 ```bash
-"$ANDROID_HOME"/build-tools/<version>/apksigner verify --print-certs ./owoda-v1.1.0.apk
+"$ANDROID_HOME"/build-tools/<version>/apksigner verify --print-certs ./owoda-v1.1.1.apk
 ```
 
 ### 3. One-Time Publisher Setup (Run Locally — Never Commit Keys)
@@ -67,7 +67,7 @@ solana-keygen new --silent --outfile ~/.config/solana/owoda-publisher.json
 export DAPP_STORE_API_KEY="<your-portal-api-key>"
 
 npx @solana-mobile/dapp-store-cli@latest \
-  --apk-file ./owoda-v1.1.0.apk \
+  --apk-file ./owoda-v1.1.1.apk \
   --keypair ~/.config/solana/owoda-publisher.json \
   --whats-new "Initial Owoda v1.1 release with Owoda Save, SoundBox POS, FX Shield, and Seeker SGT 0% fees."
 ```

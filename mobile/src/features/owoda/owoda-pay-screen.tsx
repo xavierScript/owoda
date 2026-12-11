@@ -106,7 +106,6 @@ function BuyerScannerView() {
       owodaApi
         .resolveSkrDomain(trimmed)
         .then((res) => {
-          void Haptics.selectionAsync()
           setResolvedSkr({ domain: res.domain, address: res.address })
         })
         .catch((err) => {
@@ -230,7 +229,6 @@ function BuyerScannerView() {
             {permission?.granted ? (
               <Pressable
                 onPress={() => {
-                  void Haptics.selectionAsync()
                   setTorch((v) => !v)
                 }}
                 style={{
@@ -623,7 +621,6 @@ function MerchantPosView() {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Pressable
               onPress={() => {
-                void Haptics.selectionAsync()
                 setSoundboxEnabled(!soundboxEnabled)
               }}
               style={{
@@ -855,7 +852,6 @@ function MerchantPosView() {
             <Pressable
               key={sym}
               onPress={() => {
-                void Haptics.selectionAsync()
                 setSelectedSymbol(sym)
               }}
               style={{
@@ -893,7 +889,6 @@ function MerchantPosView() {
             <Pressable
               key={amt}
               onPress={() => {
-                void Haptics.selectionAsync()
                 setDigits(String(amt))
               }}
               style={{

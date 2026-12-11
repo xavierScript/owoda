@@ -232,7 +232,6 @@ export function OwodaTokenScreen() {
               <Pressable
                 key={r}
                 onPress={() => {
-                  void Haptics.selectionAsync()
                   setRange(r)
                 }}
                 style={{

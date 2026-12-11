@@ -121,7 +121,7 @@ export function OwodaProfileScreen() {
         label: res.sgtVerified ? 'Seeker Genesis Verified' : 'Wallet Signature Verified',
         description: res.sgtVerified
           ? `Found ${res.sgtMints.length} SGT mint(s). Verified Seeker badge active.`
-          : 'Ownership verified via SIWS. No Seeker Genesis Token found on mainnet.',
+          : 'Wallet verified. No Seeker Genesis Token found on this wallet.',
         variant: res.sgtVerified ? 'success' : 'default',
         placement: 'bottom',
       })
@@ -138,7 +138,7 @@ export function OwodaProfileScreen() {
   }
 
   function confirmDisconnect() {
-    Alert.alert('Disconnect wallet?', 'You can reconnect anytime through Mobile Wallet Adapter.', [
+    Alert.alert('Disconnect wallet?', 'You can reconnect your wallet anytime.', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Disconnect',
@@ -232,7 +232,6 @@ export function OwodaProfileScreen() {
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 <Pressable
                   onPress={() => {
-                    void Haptics.selectionAsync()
                     setReceiveOpen(true)
                   }}
                   style={{
@@ -521,7 +520,6 @@ export function OwodaProfileScreen() {
               <Switch
                 value={soundboxEnabled}
                 onValueChange={(v) => {
-                  void Haptics.selectionAsync()
                   setSoundboxEnabled(v)
                   toast.show({
                     label: v ? 'SoundBox enabled' : 'SoundBox muted',
@@ -573,7 +571,6 @@ export function OwodaProfileScreen() {
 
           <Pressable
             onPress={() => {
-              void Haptics.selectionAsync()
               setHasSeenHomeTips(false)
               toast.show({
                 label: 'Quick tips restored',
@@ -605,7 +602,6 @@ export function OwodaProfileScreen() {
 
           <Pressable
             onPress={() => {
-              void Haptics.selectionAsync()
               setFeedbackOpen(true)
             }}
             style={{
@@ -631,7 +627,6 @@ export function OwodaProfileScreen() {
 
           <Pressable
             onPress={() => {
-              void Haptics.selectionAsync()
               setOnboardingCompleted(false)
             }}
             style={{

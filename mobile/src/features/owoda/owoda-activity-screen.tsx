@@ -1,6 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
-import * as Haptics from 'expo-haptics'
 import { useState } from 'react'
 import { Pressable, RefreshControl, ScrollView, Share, Text, View } from 'react-native'
 
@@ -34,6 +33,7 @@ export function OwodaActivityScreen() {
   const [filter, setFilter] = useState<'all' | 'in' | 'out'>('all')
 
   const address = account?.address?.toString()
+  const hasFeed = Boolean(address || demoPreview)
   const activityQuery = useWalletActivity(address, demoPreview)
 
   const allEntries = activityQuery.data?.entries ?? []
@@ -53,7 +53,7 @@ export function OwodaActivityScreen() {
       }
     >
       {/* Filter Pills + Privacy Toggle */}
-      {address ? (
+      {hasFeed ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
           <View style={{ flexDirection: 'row', gap: 7 }}>
             {FILTER_OPTIONS.map((opt) => {
@@ -61,10 +61,7 @@ export function OwodaActivityScreen() {
               return (
                 <Pressable
                   key={opt.id}
-                  onPress={() => {
-                    void Haptics.selectionAsync()
-                    setFilter(opt.id)
-                  }}
+                  onPress={() => setFilter(opt.id)}
                   style={({ pressed }) => [
                     {
                       backgroundColor: active ? palette.ink : palette.surface,
@@ -93,10 +90,7 @@ export function OwodaActivityScreen() {
 
           <Pressable
             hitSlop={10}
-            onPress={() => {
-              void Haptics.selectionAsync()
-              toggleHideBalances()
-            }}
+            onPress={() => toggleHideBalances()}
             style={({ pressed }) => [
               {
                 width: 34,
@@ -120,7 +114,7 @@ export function OwodaActivityScreen() {
         </View>
       ) : null}
 
-      {!address ? (
+      {!hasFeed ? (
         <View
           style={{
             backgroundColor: palette.surface,

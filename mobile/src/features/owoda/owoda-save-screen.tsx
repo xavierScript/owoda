@@ -129,7 +129,6 @@ export function OwodaSaveScreen() {
         >
           <Pressable
             onPress={() => {
-              void Haptics.selectionAsync()
               setTab('SAFELOCK')
             }}
             style={{
@@ -160,7 +159,6 @@ export function OwodaSaveScreen() {
           </Pressable>
           <Pressable
             onPress={() => {
-              void Haptics.selectionAsync()
               setTab('TARGET')
             }}
             style={{
@@ -510,7 +508,6 @@ function SafeLockSubView() {
           ) : (
             <Pressable
               onPress={() => {
-                void Haptics.selectionAsync()
                 setCreateOpen(true)
               }}
               style={({ pressed }) => [
@@ -654,7 +651,6 @@ function SafeLockSubView() {
                     <View style={{ flexDirection: 'row', gap: 10 }}>
                       <Pressable
                         onPress={() => {
-                          void Haptics.selectionAsync()
                           setTopUpNgnStr('10000')
                           setTopUpVault(vault)
                         }}
@@ -841,7 +837,6 @@ function SafeLockSubView() {
                   <Pressable
                     key={amt}
                     onPress={() => {
-                      void Haptics.selectionAsync()
                       setDepositNgnStr(String(amt))
                     }}
                     style={({ pressed }) => [
@@ -877,7 +872,6 @@ function SafeLockSubView() {
                       <Pressable
                         key={opt.seconds}
                         onPress={() => {
-                          void Haptics.selectionAsync()
                           setDurationSec(opt.seconds)
                         }}
                         style={{
@@ -1272,7 +1266,6 @@ function TargetSaveSubView() {
 
           <Pressable
             onPress={() => {
-              void Haptics.selectionAsync()
               setCreateOpen(true)
             }}
             style={{
@@ -1392,7 +1385,6 @@ function TargetSaveSubView() {
 
                   <Pressable
                     onPress={() => {
-                      void Haptics.selectionAsync()
                       setTopUpNgnStr('15000')
                       setTopUpPot(pot)
                     }}
@@ -1507,7 +1499,6 @@ function TargetSaveSubView() {
                     <Pressable
                       key={amt}
                       onPress={() => {
-                        void Haptics.selectionAsync()
                         setTargetNgnStr(String(amt))
                       }}
                       style={({ pressed }) => [
@@ -1538,7 +1529,6 @@ function TargetSaveSubView() {
                       <Pressable
                         key={sym}
                         onPress={() => {
-                          void Haptics.selectionAsync()
                           setSelectedSymbol(sym)
                         }}
                         style={{

@@ -427,7 +427,6 @@ export function OwodaSendScreen() {
                     <Pressable
                       key={b.address}
                       onPress={() => {
-                        void Haptics.selectionAsync()
                         // Always prefill .skr domain when available so it live-resolves before signing
                         setRecipientInput(b.skrDomain ?? b.address)
                         setResolvedRecipient(b.skrDomain ? null : { address: b.address, skrDomain: null })
@@ -578,7 +577,6 @@ export function OwodaSendScreen() {
                   <Pressable
                     key={sym}
                     onPress={() => {
-                      void Haptics.selectionAsync()
                       setSelectedSymbol(sym)
                     }}
                     style={{
@@ -630,7 +628,6 @@ export function OwodaSendScreen() {
                 <Pressable
                   key={amt}
                   onPress={() => {
-                    void Haptics.selectionAsync()
                     setAmountNgnStr(String(amt))
                   }}
                   style={{

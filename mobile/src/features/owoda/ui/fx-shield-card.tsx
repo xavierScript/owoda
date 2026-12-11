@@ -1,5 +1,4 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import * as Haptics from 'expo-haptics'
 import { useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import Svg, { Path } from 'react-native-svg'
@@ -102,7 +101,6 @@ export function FxShieldCard() {
               <Pressable
                 key={opt.days}
                 onPress={() => {
-                  void Haptics.selectionAsync()
                   setDays(opt.days)
                 }}
                 style={{
@@ -138,7 +136,6 @@ export function FxShieldCard() {
             <Pressable
               key={opt.amount}
               onPress={() => {
-                void Haptics.selectionAsync()
                 setBaseNgn(opt.amount)
               }}
               style={{

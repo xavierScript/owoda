@@ -1,5 +1,4 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import * as Haptics from 'expo-haptics'
 import { Modal, Pressable, Text } from 'react-native'
 import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated'
 
@@ -80,7 +79,6 @@ export function ActionSuccessModal({
 
           <Pressable
             onPress={() => {
-              void Haptics.selectionAsync()
               onClose()
             }}
             style={({ pressed }) => [

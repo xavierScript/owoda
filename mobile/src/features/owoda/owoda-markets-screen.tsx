@@ -67,7 +67,6 @@ export function OwodaMarketsScreen() {
         >
           <Pressable
             onPress={() => {
-              void Haptics.selectionAsync()
               setSection('DISCOVER')
             }}
             style={{
@@ -90,7 +89,6 @@ export function OwodaMarketsScreen() {
           </Pressable>
           <Pressable
             onPress={() => {
-              void Haptics.selectionAsync()
               setSection('RWA')
             }}
             style={{
@@ -113,7 +111,6 @@ export function OwodaMarketsScreen() {
           </Pressable>
           <Pressable
             onPress={() => {
-              void Haptics.selectionAsync()
               setSection('WATCH')
             }}
             style={{
@@ -198,7 +195,6 @@ function RwaStocksSubView() {
             <Pressable
               key={f.id}
               onPress={() => {
-                void Haptics.selectionAsync()
                 setAssetType(f.id)
               }}
               style={{
@@ -372,7 +368,6 @@ function DiscoverSubView() {
               <Pressable
                 key={f.id}
                 onPress={() => {
-                  void Haptics.selectionAsync()
                   setFilter(f.id)
                 }}
                 style={{
@@ -618,7 +613,6 @@ function PriceWatchSubView() {
             </Pressable>
             <Pressable
               onPress={() => {
-                void Haptics.selectionAsync()
                 setSheetOpen(true)
               }}
               style={{

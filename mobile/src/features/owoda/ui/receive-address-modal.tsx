@@ -44,7 +44,6 @@ export function ReceiveAddressModal({
   }
 
   function handleShare() {
-    void Haptics.selectionAsync()
     const header = skrDomain ? `My Owoda Solana address (${skrDomain}):` : 'My Owoda Solana address:'
     void Share.share({
       message: `${header}\n${address}`,

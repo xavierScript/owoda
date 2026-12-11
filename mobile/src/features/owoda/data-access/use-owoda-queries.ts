@@ -57,16 +57,17 @@ export function useTokenOhlcv(mint?: string, range: '1h' | '24h' | '7d' = '24h')
 }
 
 export function useWalletPortfolio(address?: string, cluster: 'devnet' | 'mainnet' = 'devnet', previewDemo = false) {
-  const cacheKey = address ? `portfolio:${cluster}:${address}:${previewDemo ? 'demo' : 'live'}` : ''
+  const effectiveAddress = address || (previewDemo ? 'demo' : '')
+  const cacheKey = effectiveAddress ? `portfolio:${cluster}:${effectiveAddress}:${previewDemo ? 'demo' : 'live'}` : ''
   const cached = cacheKey ? readOfflineSnapshot<WalletPortfolioResponse>(cacheKey) : null
   return useQuery({
-    queryKey: ['owoda', 'portfolio', cluster, address, previewDemo],
+    queryKey: ['owoda', 'portfolio', cluster, effectiveAddress, previewDemo],
     queryFn: async () => {
-      const data = await owodaApi.getWalletPortfolio(address!, cluster, previewDemo)
+      const data = await owodaApi.getWalletPortfolio(effectiveAddress, cluster, previewDemo)
       if (cacheKey) writeOfflineSnapshot(cacheKey, data)
       return data
     },
-    enabled: Boolean(address),
+    enabled: Boolean(effectiveAddress),
     initialData: cached?.data,
     initialDataUpdatedAt: cached?.cachedAt,
     staleTime: 15_000,
@@ -278,10 +279,11 @@ export function useRecordDirectTransfer() {
 }
 
 export function useWalletActivity(address?: string, previewDemo = false) {
+  const effectiveAddress = address || (previewDemo ? 'demo' : '')
   return useQuery({
-    queryKey: ['owoda', 'activity', address, previewDemo],
-    queryFn: () => owodaApi.getWalletActivity(address!, previewDemo),
-    enabled: Boolean(address),
+    queryKey: ['owoda', 'activity', effectiveAddress, previewDemo],
+    queryFn: () => owodaApi.getWalletActivity(effectiveAddress, previewDemo),
+    enabled: Boolean(effectiveAddress),
     staleTime: 15_000,
     refetchInterval: 45_000,
   })

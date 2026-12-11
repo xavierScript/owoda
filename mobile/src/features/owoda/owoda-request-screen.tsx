@@ -282,7 +282,6 @@ export function OwodaRequestScreen() {
               <Pressable
                 key={sym}
                 onPress={() => {
-                  void Haptics.selectionAsync()
                   setSelectedSymbol(sym)
                 }}
                 style={{
@@ -332,7 +331,6 @@ export function OwodaRequestScreen() {
             <Pressable
               key={amt}
               onPress={() => {
-                void Haptics.selectionAsync()
                 setTotalNgnStr(String(amt))
               }}
               style={{
@@ -373,7 +371,6 @@ export function OwodaRequestScreen() {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <Pressable
               onPress={() => {
-                void Haptics.selectionAsync()
                 setSplitCount((c) => Math.max(1, c - 1))
               }}
               style={{
@@ -392,7 +389,6 @@ export function OwodaRequestScreen() {
             </Text>
             <Pressable
               onPress={() => {
-                void Haptics.selectionAsync()
                 setSplitCount((c) => Math.min(12, c + 1))
               }}
               style={{

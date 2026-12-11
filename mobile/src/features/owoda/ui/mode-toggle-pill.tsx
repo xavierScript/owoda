@@ -41,7 +41,7 @@ export function ModeTogglePill({ onChange }: { onChange?: (mode: OwodaMode) => v
             color: mode === 'BUYER' ? palette.ink : palette.muted,
           }}
         >
-          Buyer
+          Personal
         </Text>
       </Pressable>
       <Pressable
@@ -60,7 +60,7 @@ export function ModeTogglePill({ onChange }: { onChange?: (mode: OwodaMode) => v
             color: mode === 'MERCHANT' ? OWODA_COLORS.terminal.ink : palette.muted,
           }}
         >
-          Merchant
+          Business
         </Text>
       </Pressable>
     </View>

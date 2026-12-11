@@ -16,9 +16,9 @@
 ## 60-Second Judge Quick-Test Guide
 
 1. **Install APKs & Fund Devnet:** Install the **Owoda APK** (link above) and [Solana Mobile Fake Wallet](https://github.com/solana-mobile/mobile-wallet-adapter/releases) on any Android phone or emulator (Owoda runs safely on **Solana Devnet**; if your test wallet needs Devnet SOL for signing, grab 1 SOL in 5 seconds at [faucet.solana.com](https://faucet.solana.com)).
-2. **Connect & Explore Live Naira Data:** Open Owoda → tap **Skip** (or finish the quick setup) → tap **Connect Solana Wallet** (select Fake Wallet). Tap **Demo Portfolio** on Home to inspect live CoinGecko Solana Wallet Balances & Profit in `₦`, toggle the **Eye icon** for Balance Privacy, and open **Markets → Stocks & Gold** to test the **Naira FX Shield** (`30D | 90D | 1Y`).
+2. **Connect & Explore Live Naira Data:** Open Owoda → tap **Get Started** (or **Skip**) → tap **Connect Wallet & Start** (or tap **Try Live Demo First** to explore live CoinGecko Solana Wallet Balances & Profit in `₦` immediately without connecting), toggle the **Eye icon** for Balance Privacy, and open **Markets → Stocks & Gold** to test the **Naira FX Shield** (`30D | 90D | 1Y`).
 3. **Test On-Chain SafeLock (`owoda_safelock`):** Tap **Owoda Save** on Home → create a **1 min Demo** SafeLock vault on Devnet → tap **Locked On-Chain** early to see Solana's `Clock` guard enforce the lock (`VaultStillLocked`), wait 60s, and tap **Withdraw Full SOL** to reclaim full SOL + rent — or create a flexible **Target Save** goal.
-4. **Test Merchant SoundBox POS + Analytics + `0.25%` Fee Split:** Flip the top pill to **Merchant** → enter `₦5,000` on the built-in POS keypad → generate QR → tap **Open Checkout** (single-phone testing works out of the box) → review the **CoinGecko Token Safety Guard** and transparent **`0.25%` (cap `₦500`) POS fee** (`0%` for Verified Seeker SGT merchants) → tap **Approve & Pay** → **hear Owoda SoundBox announce the confirmed Naira payment out loud** → check the live **Sales Analytics** 7-day chart & tap **Export CSV** on Merchant Home.
+4. **Test Merchant SoundBox POS + Analytics + `0.25%` Fee Split:** Flip the top pill from **Personal → Business** → enter `₦5,000` on the built-in POS keypad → generate QR → tap **Open Checkout** (single-phone testing works out of the box) → review the **CoinGecko Token Safety Guard** and transparent **`0.25%` (cap `₦500`) POS fee** (`0%` for Verified Seeker SGT merchants) → tap **Approve & Pay** → **hear Owoda SoundBox announce the confirmed Naira payment out loud** → check the live **Sales Analytics** 7-day chart & tap **Export CSV** on Business Home.
 
 ---
 
@@ -64,7 +64,7 @@ Nigerian crypto earners, freelancers, and small business owners hold SOL and USD
 
 ## How CoinGecko API Is Used
 
-All CoinGecko calls run strictly through the **Owoda Render Backend Proxy** (`api/src/services/coingecko.ts`) — **zero API keys are ever bundled into the Android APK or committed to git**. `"Data provided by CoinGecko"` attribution linking to `coingecko.com` is displayed across all 13 screens and modals.
+All CoinGecko calls run strictly through the **Owoda Render Backend Proxy** (`api/src/services/coingecko.ts`) — **zero API keys are ever bundled into the Android APK or committed to git**. `"Data provided by CoinGecko"` attribution linking to `coingecko.com` is displayed across all 15 data views and modals.
 
 | Product Feature | CoinGecko Endpoints Used | What It Powers in Owoda |
 | :--- | :--- | :--- |

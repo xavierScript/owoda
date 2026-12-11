@@ -216,14 +216,14 @@ export function OwodaHomeScreen() {
         <FirstOpenTipsCard onDismiss={() => setHasSeenHomeTips(true)} />
       ) : null}
 
-      {/* Disconnected Calm Welcome Sheet */}
-      {!account ? (
+      {/* Disconnected Calm Welcome Sheet (compact banner when exploring Demo Portfolio) */}
+      {!account && !(demoPreview && mode === 'BUYER') ? (
         <View
           style={{
             backgroundColor: palette.surface,
             borderRadius: 20,
             padding: 20,
-            gap: 14,
+            gap: 12,
             borderWidth: 1,
             borderColor: palette.hairline,
           }}
@@ -233,17 +233,77 @@ export function OwodaHomeScreen() {
               Your Solana balance, priced in Naira.
             </Text>
             <Text style={{ fontSize: 13, lineHeight: 19, color: palette.muted }}>
-              Connect a non-custodial wallet to check token safety, pay Nigerian merchants by QR, or run a ₦ POS counter.
+              Connect your wallet to send ₦, lock savings, pay Nigerian merchants by QR, or run a voice-confirmed POS counter.
             </Text>
           </View>
           <WalletUiConnectButton connect={connect} size="lg">
             Connect Solana Wallet
           </WalletUiConnectButton>
+          {mode === 'BUYER' ? (
+            <Pressable
+              onPress={() => setDemoMainnetPreview(true)}
+              style={({ pressed }) => [
+                {
+                  borderRadius: 14,
+                  paddingVertical: 12,
+                  alignItems: 'center',
+                  backgroundColor: palette.subtle,
+                  borderWidth: 1,
+                  borderColor: palette.hairline,
+                },
+                pressed && PRESS_FEEDBACK,
+              ]}
+            >
+              <Text style={{ fontSize: 13, fontWeight: '600', color: palette.ink }}>
+                Preview Live Demo Portfolio →
+              </Text>
+            </Pressable>
+          ) : null}
         </View>
       ) : null}
 
-      {/* BUYER MODE: Calm, Unboxed Personal Finance Layout */}
-      {account && mode === 'BUYER' ? (
+      {!account && demoPreview && mode === 'BUYER' ? (
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 10,
+            backgroundColor: palette.accentSoft,
+            borderRadius: 14,
+            paddingHorizontal: 14,
+            paddingVertical: 10,
+            borderWidth: 1,
+            borderColor: palette.hairline,
+          }}
+        >
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontSize: 12, fontWeight: '700', color: palette.ink }}>
+              Live Demo Mode
+            </Text>
+            <Text style={{ fontSize: 11, color: palette.muted }}>
+              Connect a wallet anytime to send ₦ or lock savings.
+            </Text>
+          </View>
+          <Pressable
+            onPress={() => void connect()}
+            style={({ pressed }) => [
+              {
+                backgroundColor: palette.accent,
+                paddingHorizontal: 12,
+                paddingVertical: 8,
+                borderRadius: 999,
+              },
+              pressed && PRESS_FEEDBACK,
+            ]}
+          >
+            <Text style={{ fontSize: 11, fontWeight: '700', color: '#FFFFFF' }}>Connect</Text>
+          </Pressable>
+        </View>
+      ) : null}
+
+      {/* PERSONAL MODE: Calm, Unboxed Personal Finance Layout */}
+      {(account || demoPreview) && mode === 'BUYER' ? (
         <>
           <Animated.View entering={FadeInDown.duration(240)} style={{ gap: 14, paddingTop: 4 }}>
             {/* Quiet Identity Row */}
@@ -271,30 +331,43 @@ export function OwodaHomeScreen() {
                   />
                 </Pressable>
               </View>
-              <Pressable
-                onPress={() => setReceiveOpen(true)}
-                onLongPress={() => void copyAddressQuick()}
-                style={({ pressed }) => [
-                  {
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 5,
+              {address ? (
+                <Pressable
+                  onPress={() => setReceiveOpen(true)}
+                  onLongPress={() => void copyAddressQuick()}
+                  style={({ pressed }) => [
+                    {
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 5,
+                      backgroundColor: palette.subtle,
+                      paddingHorizontal: 9,
+                      paddingVertical: 4,
+                      borderRadius: 999,
+                    },
+                    pressed && PRESS_FEEDBACK,
+                  ]}
+                >
+                  <Text style={{ fontSize: 12, fontWeight: '600', color: palette.ink }}>
+                    {skrDomain ? skrDomain : ellipsify(address, 4)}
+                  </Text>
+                  {sgtVerified ? (
+                    <Ionicons name="shield-checkmark" size={13} color={palette.accent} />
+                  ) : null}
+                  <Ionicons name="copy-outline" size={12} color={palette.muted} />
+                </Pressable>
+              ) : (
+                <View
+                  style={{
                     backgroundColor: palette.subtle,
                     paddingHorizontal: 9,
                     paddingVertical: 4,
                     borderRadius: 999,
-                  },
-                  pressed && PRESS_FEEDBACK,
-                ]}
-              >
-                <Text style={{ fontSize: 12, fontWeight: '600', color: palette.ink }}>
-                  {skrDomain ? skrDomain : ellipsify(address!, 4)}
-                </Text>
-                {sgtVerified ? (
-                  <Ionicons name="shield-checkmark" size={13} color={palette.accent} />
-                ) : null}
-                <Ionicons name="copy-outline" size={12} color={palette.muted} />
-              </Pressable>
+                  }}
+                >
+                  <Text style={{ fontSize: 11, fontWeight: '600', color: palette.muted }}>Sample Wallet</Text>
+                </View>
+              )}
             </View>
 
             {/* Hero Balance Typography */}
@@ -647,7 +720,6 @@ export function OwodaHomeScreen() {
                 <Pressable
                   onPress={() => {
                     const nextVal = !soundboxEnabled
-                    void Haptics.selectionAsync()
                     setSoundboxEnabled(nextVal)
                     toast.show({
                       label: nextVal ? 'SoundBox enabled' : 'SoundBox muted',
@@ -714,7 +786,6 @@ export function OwodaHomeScreen() {
                     <Pressable
                       hitSlop={10}
                       onPress={() => {
-                        void Haptics.selectionAsync()
                         toggleHideBalances()
                       }}
                     >
@@ -843,7 +914,6 @@ export function OwodaHomeScreen() {
               {(merchantQuery.data?.recentInvoices.length ?? 0) > 0 ? (
                 <Pressable
                   onPress={() => {
-                    void Haptics.selectionAsync()
                     const list = merchantQuery.data?.recentInvoices ?? []
                     shareMerchantStatementCsv(
                       list,

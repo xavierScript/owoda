@@ -105,7 +105,7 @@ export const env = {
   solanaMainnetRpcUrl: process.env.SOLANA_MAINNET_RPC_URL ?? 'https://api.mainnet-beta.solana.com',
   owodaTreasuryAddress:
     process.env.OWODA_TREASURY_ADDRESS ?? 'ACzwjEnYq9YkupWfv3QKy8FjmsgFJ66WPMoDzyfd4rNR',
-  siwsDomain: process.env.SIWS_DOMAIN ?? 'owoda.app',
-  siwsUri: process.env.SIWS_URI ?? 'https://owoda.app',
+  siwsDomain: process.env.SIWS_DOMAIN ?? 'useowoda.vercel.app',
+  siwsUri: process.env.SIWS_URI ?? 'https://useowoda.vercel.app',
   allowedOrigins: process.env.ALLOWED_ORIGINS ?? '*',
 }

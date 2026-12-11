@@ -1,5 +1,4 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import * as Haptics from 'expo-haptics'
 import { useState } from 'react'
 import { KeyboardAvoidingView, Modal, Platform, Pressable, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -122,7 +121,6 @@ export function NairaConverterModal({
               <Pressable
                 key={amt}
                 onPress={() => {
-                  void Haptics.selectionAsync()
                   setNgnInput(String(amt))
                 }}
                 style={({ pressed }) => [

@@ -126,7 +126,6 @@ export function FeedbackModal({
                     <Pressable
                       key={item.id}
                       onPress={() => {
-                        void Haptics.selectionAsync()
                         setCategory(item.id as 'bug' | 'idea' | 'love')
                       }}
                       style={{
