@@ -3,12 +3,14 @@ import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import * as Haptics from 'expo-haptics'
 import { useState } from 'react'
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native'
+import Animated, { FadeInDown } from 'react-native-reanimated'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { useTheme } from '@/features/shell/data-access/use-theme'
 import { WalletUiConnectButton } from '@/features/wallet/ui/wallet-ui-connect-button'
 import {
   setBusinessInfo,
+  setDemoMainnetPreview,
   setOnboardingCompleted,
   setOwodaMode,
   useBusinessInfo,
@@ -16,10 +18,31 @@ import {
   type OwodaMode,
 } from './data-access/owoda-store'
 import { CoinGeckoAttribution } from './ui/coingecko-attribution'
-import { NairaAmount } from './ui/naira-amount'
-import { OWODA_COLORS, PRESS_FEEDBACK, TABULAR_NUMS } from './ui/owoda-tokens'
+import { OWODA_COLORS, PRESS_FEEDBACK } from './ui/owoda-tokens'
 
-const TOTAL_STEPS = 4
+const TOTAL_STEPS = 2
+
+const VALUE_PILLARS: {
+  icon: keyof typeof Ionicons.glyphMap
+  title: string
+  body: string
+}[] = [
+  {
+    icon: 'cash-outline',
+    title: 'See your crypto in ₦ Naira',
+    body: 'Track live balances, profit, US stocks & gold in ₦—with 1-tap privacy in public.',
+  },
+  {
+    icon: 'lock-closed-outline',
+    title: 'Save with real discipline',
+    body: 'Lock rent or tuition in timed SafeLock vaults, or build flexible Target Save goals.',
+  },
+  {
+    icon: 'storefront-outline',
+    title: 'Pay, split bills & run a shop POS',
+    body: 'Send ₦ to contacts or .skr names, or accept QR payments with spoken SoundBox alerts.',
+  },
+]
 
 export function OwodaOnboardingScreen() {
   const { account, connect } = useMobileWallet()
@@ -33,31 +56,25 @@ export function OwodaOnboardingScreen() {
   const [selectedRole, setSelectedRole] = useState<OwodaMode>(currentMode)
   const [bizName, setBizName] = useState(storedBiz.businessName === 'Owoda Store' ? '' : storedBiz.businessName)
 
-  function handleNext() {
-    void Haptics.selectionAsync()
-    if (step === 2) {
-      setOwodaMode(selectedRole)
-      if (selectedRole === 'MERCHANT' && bizName.trim()) {
-        setBusinessInfo(bizName.trim(), storedBiz.businessCategory)
-      }
-    }
-    if (step < TOTAL_STEPS - 1) {
-      setStep((s) => s + 1)
-    }
-  }
-
-  function finishOnboarding() {
-    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+  function persistRoleSelection() {
     setOwodaMode(selectedRole)
     if (selectedRole === 'MERCHANT' && bizName.trim()) {
       setBusinessInfo(bizName.trim(), storedBiz.businessCategory)
+    }
+  }
+
+  function finishOnboarding(enableDemo = false) {
+    persistRoleSelection()
+    if (enableDemo) {
+      setDemoMainnetPreview(true)
     }
     setOnboardingCompleted(true)
   }
 
   async function handleConnectAndFinish() {
     await connect()
-    finishOnboarding()
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+    finishOnboarding(false)
   }
 
   return (
@@ -83,172 +100,160 @@ export function OwodaOnboardingScreen() {
             </Text>
           </View>
 
-          {step < TOTAL_STEPS - 1 ? (
-            <Pressable
-              onPress={() => {
-                void Haptics.selectionAsync()
-                setStep(TOTAL_STEPS - 1)
-              }}
-            >
+          {step === 0 ? (
+            <Pressable hitSlop={10} onPress={() => setStep(1)}>
               <Text style={{ fontSize: 13, fontWeight: '600', color: palette.muted }}>Skip</Text>
             </Pressable>
-          ) : null}
+          ) : (
+            <Pressable hitSlop={10} onPress={() => setStep(0)}>
+              <Text style={{ fontSize: 13, fontWeight: '600', color: palette.muted }}>Back</Text>
+            </Pressable>
+          )}
         </View>
 
         {/* Step Content */}
         <ScrollView
-          contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingVertical: 18, gap: 24 }}
+          contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingVertical: 18, gap: 22 }}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
           {step === 0 ? (
-            <View style={{ gap: 24 }}>
-              {/* Visual Preview Card */}
-              <View
-                style={{
-                  backgroundColor: palette.surface,
-                  borderRadius: 24,
-                  padding: 20,
-                  gap: 14,
-                  borderWidth: 1,
-                  borderColor: palette.hairline,
-                }}
-              >
-                <Text style={{ fontSize: 11, fontWeight: '600', color: palette.muted, textTransform: 'uppercase', letterSpacing: 0.6 }}>
-                  Naira-First Portfolio
-                </Text>
-                <NairaAmount amount={4825000} size="xl" color={palette.ink} />
-                <View style={{ flexDirection: 'row', gap: 8 }}>
-                  {[
-                    { s: 'SOL', v: '₦2.10M' },
-                    { s: 'USDC', v: '₦1.50M' },
-                    { s: 'SKR', v: '₦1.22M' },
-                  ].map((item) => (
-                    <View
-                      key={item.s}
-                      style={{
-                        flex: 1,
-                        backgroundColor: palette.subtle,
-                        borderRadius: 12,
-                        paddingVertical: 10,
-                        paddingHorizontal: 10,
-                      }}
-                    >
-                      <Text style={{ fontSize: 10, fontWeight: '600', color: palette.muted }}>{item.s}</Text>
-                      <Text style={[TABULAR_NUMS, { fontSize: 13, fontWeight: '700', color: palette.ink, marginTop: 2 }]}>
-                        {item.v}
-                      </Text>
-                    </View>
-                  ))}
-                </View>
-              </View>
-
+            <Animated.View entering={FadeInDown.duration(240)} style={{ gap: 22 }}>
               <View style={{ gap: 10 }}>
-                <Text style={{ fontSize: 30, fontWeight: '700', letterSpacing: -0.9, lineHeight: 35, color: palette.ink }}>
-                  Your crypto,{'\n'}priced in Naira.
+                <View
+                  style={{
+                    alignSelf: 'flex-start',
+                    backgroundColor: palette.accentSoft,
+                    paddingHorizontal: 10,
+                    paddingVertical: 4,
+                    borderRadius: 999,
+                  }}
+                >
+                  <Text style={{ fontSize: 11, fontWeight: '700', color: palette.accent }}>
+                    Everyday Naira Crypto App
+                  </Text>
+                </View>
+
+                <Text
+                  style={{
+                    fontSize: 30,
+                    fontWeight: '800',
+                    letterSpacing: -0.9,
+                    lineHeight: 36,
+                    color: palette.ink,
+                  }}
+                >
+                  Spend, save &amp; get paid in{' '}
+                  <Text style={{ color: palette.accent }}>₦ Naira</Text> — from your crypto wallet.
                 </Text>
-                <Text style={{ fontSize: 15, lineHeight: 23, color: palette.muted }}>
-                  See what your Solana assets, realized PnL, and tokenized stocks &amp; gold are worth in ₦—without mental exchange-rate math.
+
+                <Text style={{ fontSize: 14, lineHeight: 21, color: palette.muted }}>
+                  Owoda turns Solana into an everyday Nigerian money app—without mental dollar math or giving up control of your wallet.
                 </Text>
               </View>
-            </View>
-          ) : null}
 
-          {step === 1 ? (
-            <View style={{ gap: 24 }}>
+              {/* 3 Scannable Everyday Pillars */}
               <View
                 style={{
                   backgroundColor: palette.surface,
-                  borderRadius: 24,
-                  padding: 20,
+                  borderRadius: 22,
+                  padding: 16,
                   gap: 14,
                   borderWidth: 1,
                   borderColor: palette.hairline,
                 }}
               >
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                {VALUE_PILLARS.map((item, idx) => (
+                  <View
+                    key={item.title}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'flex-start',
+                      gap: 12,
+                      paddingBottom: idx === VALUE_PILLARS.length - 1 ? 0 : 12,
+                      borderBottomWidth: idx === VALUE_PILLARS.length - 1 ? 0 : 1,
+                      borderBottomColor: palette.hairline,
+                    }}
+                  >
                     <View
                       style={{
-                        width: 32,
-                        height: 32,
-                        borderRadius: 16,
+                        width: 36,
+                        height: 36,
+                        borderRadius: 12,
                         backgroundColor: palette.accentSoft,
                         alignItems: 'center',
                         justifyContent: 'center',
+                        marginTop: 1,
                       }}
                     >
-                      <Ionicons name="shield-checkmark" size={17} color={palette.accent} />
+                      <Ionicons name={item.icon} size={18} color={palette.accent} />
                     </View>
-                    <Text style={{ fontSize: 14, fontWeight: '700', color: palette.ink }}>
-                      Pre-Pay Safety Guard
-                    </Text>
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <Text style={{ fontSize: 14, fontWeight: '700', color: palette.ink }}>{item.title}</Text>
+                      <Text style={{ fontSize: 12, lineHeight: 18, color: palette.muted }}>{item.body}</Text>
+                    </View>
                   </View>
-                  <View style={{ backgroundColor: palette.accentSoft, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 }}>
-                    <Text style={[TABULAR_NUMS, { fontSize: 11, fontWeight: '700', color: palette.accent }]}>
-                      Safe · 92/100
-                    </Text>
-                  </View>
-                </View>
-
-                <View style={{ flexDirection: 'row', gap: 8 }}>
-                  <MiniMetric label="Liquidity" value="₦20.6B" palette={palette} />
-                  <MiniMetric label="Top 10" value="18.4%" palette={palette} />
-                  <MiniMetric label="Authorities" value="Revoked" palette={palette} accent />
-                </View>
+                ))}
               </View>
-
-              <View style={{ gap: 10 }}>
-                <Text style={{ fontSize: 30, fontWeight: '700', letterSpacing: -0.9, lineHeight: 35, color: palette.ink }}>
-                  Check before you spend.{'\n'}Charge in ₦ anywhere.
-                </Text>
-                <Text style={{ fontSize: 15, lineHeight: 23, color: palette.muted }}>
-                  Scan any QR code or token mint for live CoinGecko liquidity, whale holders, and security checks before signing in your own wallet.
-                </Text>
-              </View>
-            </View>
-          ) : null}
-
-          {step === 2 ? (
-            <View style={{ gap: 20 }}>
+            </Animated.View>
+          ) : (
+            <Animated.View entering={FadeInDown.duration(240)} style={{ gap: 20 }}>
               <View style={{ gap: 8 }}>
-                <Text style={{ fontSize: 28, fontWeight: '700', letterSpacing: -0.8, color: palette.ink }}>
-                  How will you use Owoda?
+                <Text style={{ fontSize: 28, fontWeight: '800', letterSpacing: -0.8, lineHeight: 34, color: palette.ink }}>
+                  Start in one tap.
                 </Text>
                 <Text style={{ fontSize: 14, lineHeight: 21, color: palette.muted }}>
-                  Both modes live inside one account—you can switch between Buyer and Merchant anytime in one tap.
+                  Pick how you&apos;d like to start (you can switch between Personal and Business POS anytime), then connect Phantom, Solflare, or your Android wallet.
                 </Text>
               </View>
 
-              <View style={{ gap: 12 }}>
-                <RoleChoiceCard
-                  selected={selectedRole === 'BUYER'}
-                  icon="wallet-outline"
-                  title="Personal Spending (Buyer)"
-                  desc="Track balances in ₦, save in SafeLock or Target Save, split bills, send to .skr names, and scan QR codes."
-                  palette={palette}
-                  onPress={() => {
-                    void Haptics.selectionAsync()
-                    setSelectedRole('BUYER')
-                  }}
-                />
-                <RoleChoiceCard
-                  selected={selectedRole === 'MERCHANT'}
-                  icon="storefront-outline"
-                  title="Accept Payments (Merchant POS)"
-                  desc="Key in Naira invoices on a counter keypad, hear SoundBox voice alerts on settlement, and export CSV statements."
-                  palette={palette}
-                  onPress={() => {
-                    void Haptics.selectionAsync()
-                    setSelectedRole('MERCHANT')
-                  }}
-                />
+              {/* Compact 2-Pill Mode Switch */}
+              <View
+                style={{
+                  flexDirection: 'row',
+                  backgroundColor: palette.surface,
+                  borderRadius: 16,
+                  padding: 4,
+                  borderWidth: 1,
+                  borderColor: palette.hairline,
+                  gap: 4,
+                }}
+              >
+                {(
+                  [
+                    { id: 'BUYER', label: 'Personal', icon: 'wallet-outline' },
+                    { id: 'MERCHANT', label: 'Business POS', icon: 'storefront-outline' },
+                  ] as const
+                ).map((item) => {
+                  const active = selectedRole === item.id
+                  return (
+                    <Pressable
+                      key={item.id}
+                      onPress={() => setSelectedRole(item.id)}
+                      style={{
+                        flex: 1,
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: 6,
+                        paddingVertical: 12,
+                        borderRadius: 12,
+                        backgroundColor: active ? palette.accent : 'transparent',
+                      }}
+                    >
+                      <Ionicons name={item.icon} size={16} color={active ? '#FFFFFF' : palette.muted} />
+                      <Text style={{ fontSize: 13, fontWeight: '700', color: active ? '#FFFFFF' : palette.ink }}>
+                        {item.label}
+                      </Text>
+                    </Pressable>
+                  )
+                })}
               </View>
 
               {selectedRole === 'MERCHANT' ? (
                 <View style={{ gap: 6 }}>
                   <Text style={{ fontSize: 12, fontWeight: '600', color: palette.muted }}>
-                    Your Business Name (shown on QR receipts)
+                    Shop or Business Name (optional — shown on receipts)
                   </Text>
                   <TextInput
                     value={bizName}
@@ -268,43 +273,38 @@ export function OwodaOnboardingScreen() {
                   />
                 </View>
               ) : null}
-            </View>
-          ) : null}
 
-          {step === 3 ? (
-            <View style={{ gap: 22 }}>
+              {/* Self-Custody Trust Pill */}
               <View
                 style={{
-                  width: 58,
-                  height: 58,
-                  borderRadius: 18,
-                  backgroundColor: palette.accentSoft,
+                  flexDirection: 'row',
                   alignItems: 'center',
-                  justifyContent: 'center',
+                  gap: 10,
+                  backgroundColor: palette.subtle,
+                  borderRadius: 14,
+                  paddingHorizontal: 14,
+                  paddingVertical: 11,
                 }}
               >
-                <Ionicons name="key-outline" size={28} color={palette.accent} />
-              </View>
-
-              <View style={{ gap: 10 }}>
-                <Text style={{ fontSize: 28, fontWeight: '700', letterSpacing: -0.8, lineHeight: 34, color: palette.ink }}>
-                  Non-custodial by design.
-                </Text>
-                <Text style={{ fontSize: 15, lineHeight: 23, color: palette.muted }}>
-                  Connect your Solana wallet via Mobile Wallet Adapter—Owoda never touches your seed phrase or holds customer funds.
+                <Ionicons name="shield-checkmark-outline" size={18} color={palette.accent} />
+                <Text style={{ flex: 1, fontSize: 12, lineHeight: 17, color: palette.muted }}>
+                  Your money stays in your own wallet. This preview runs on Solana Devnet (free test funds) with live Naira market data.
                 </Text>
               </View>
 
-              <View style={{ gap: 10, paddingTop: 4 }}>
+              <View style={{ gap: 10, paddingTop: 2 }}>
                 {account ? (
                   <Pressable
-                    onPress={finishOnboarding}
-                    style={{
-                      backgroundColor: palette.accent,
-                      borderRadius: 16,
-                      paddingVertical: 16,
-                      alignItems: 'center',
-                    }}
+                    onPress={() => finishOnboarding(false)}
+                    style={({ pressed }) => [
+                      {
+                        backgroundColor: palette.accent,
+                        borderRadius: 16,
+                        paddingVertical: 16,
+                        alignItems: 'center',
+                      },
+                      pressed && PRESS_FEEDBACK,
+                    ]}
                   >
                     <Text style={{ fontSize: 15, fontWeight: '700', color: '#FFFFFF' }}>
                       Continue to Owoda
@@ -312,34 +312,37 @@ export function OwodaOnboardingScreen() {
                   </Pressable>
                 ) : (
                   <WalletUiConnectButton connect={handleConnectAndFinish} size="lg">
-                    Connect Solana Wallet
+                    Connect Wallet &amp; Start
                   </WalletUiConnectButton>
                 )}
 
                 <Pressable
-                  onPress={finishOnboarding}
-                  style={{
-                    borderRadius: 16,
-                    paddingVertical: 14,
-                    alignItems: 'center',
-                    backgroundColor: palette.surface,
-                    borderWidth: 1,
-                    borderColor: palette.hairline,
-                  }}
+                  onPress={() => finishOnboarding(true)}
+                  style={({ pressed }) => [
+                    {
+                      borderRadius: 16,
+                      paddingVertical: 14,
+                      alignItems: 'center',
+                      backgroundColor: palette.surface,
+                      borderWidth: 1,
+                      borderColor: palette.hairline,
+                    },
+                    pressed && PRESS_FEEDBACK,
+                  ]}
                 >
                   <Text style={{ fontSize: 14, fontWeight: '600', color: palette.ink }}>
-                    Explore Live Naira Markets First →
+                    Try Live Demo First (No Wallet Needed) →
                   </Text>
                 </Pressable>
               </View>
 
               <CoinGeckoAttribution />
-            </View>
-          ) : null}
+            </Animated.View>
+          )}
         </ScrollView>
 
-        {/* Bottom Progress Dots + Continue Button */}
-        <View style={{ gap: 16 }}>
+        {/* Bottom Progress Dots + Get Started Button */}
+        <View style={{ gap: 14 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6 }}>
             {Array.from({ length: TOTAL_STEPS }).map((_, idx) => (
               <View
@@ -354,9 +357,9 @@ export function OwodaOnboardingScreen() {
             ))}
           </View>
 
-          {step < TOTAL_STEPS - 1 ? (
+          {step === 0 ? (
             <Pressable
-              onPress={handleNext}
+              onPress={() => setStep(1)}
               style={({ pressed }) => [
                 {
                   backgroundColor: palette.accent,
@@ -368,95 +371,12 @@ export function OwodaOnboardingScreen() {
               ]}
             >
               <Text style={{ fontSize: 15, fontWeight: '700', color: '#FFFFFF' }}>
-                Continue
+                Get Started
               </Text>
             </Pressable>
           ) : null}
         </View>
       </View>
     </SafeAreaView>
-  )
-}
-
-function MiniMetric({
-  label,
-  value,
-  palette,
-  accent = false,
-}: {
-  label: string
-  value: string
-  palette: (typeof OWODA_COLORS)['light'] | (typeof OWODA_COLORS)['dark']
-  accent?: boolean
-}) {
-  return (
-    <View style={{ flex: 1, backgroundColor: palette.subtle, borderRadius: 12, padding: 10 }}>
-      <Text style={{ fontSize: 10, color: palette.muted }}>{label}</Text>
-      <Text
-        style={[
-          TABULAR_NUMS,
-          { fontSize: 13, fontWeight: '700', color: accent ? palette.accent : palette.ink, marginTop: 2 },
-        ]}
-      >
-        {value}
-      </Text>
-    </View>
-  )
-}
-
-function RoleChoiceCard({
-  selected,
-  icon,
-  title,
-  desc,
-  palette,
-  onPress,
-}: {
-  selected: boolean
-  icon: keyof typeof Ionicons.glyphMap
-  title: string
-  desc: string
-  palette: (typeof OWODA_COLORS)['light'] | (typeof OWODA_COLORS)['dark']
-  onPress: () => void
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      style={({ pressed }) => [
-        {
-          backgroundColor: palette.surface,
-          borderRadius: 18,
-          padding: 16,
-          borderWidth: selected ? 1.5 : 1,
-          borderColor: selected ? palette.accent : palette.hairline,
-          flexDirection: 'row',
-          gap: 12,
-          alignItems: 'flex-start',
-        },
-        pressed && PRESS_FEEDBACK,
-      ]}
-    >
-      <View
-        style={{
-          width: 38,
-          height: 38,
-          borderRadius: 12,
-          backgroundColor: selected ? palette.accentSoft : palette.subtle,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <Ionicons name={icon} size={19} color={selected ? palette.accent : palette.muted} />
-      </View>
-      <View style={{ flex: 1, gap: 3 }}>
-        <Text style={{ fontSize: 14, fontWeight: '700', color: palette.ink }}>{title}</Text>
-        <Text style={{ fontSize: 12, lineHeight: 18, color: palette.muted }}>{desc}</Text>
-      </View>
-      <Ionicons
-        name={selected ? 'checkmark-circle' : 'ellipse-outline'}
-        size={20}
-        color={selected ? palette.accent : palette.hairline}
-      />
-    </Pressable>
   )
 }

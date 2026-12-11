@@ -256,7 +256,6 @@ export function OwodaHomeScreen() {
                   hitSlop={10}
                   onPress={() => {
                     const nextHidden = !hideBalances
-                    void Haptics.selectionAsync()
                     toggleHideBalances()
                     toast.show({
                       label: nextHidden ? 'Balances hidden' : 'Balances visible',
@@ -273,10 +272,7 @@ export function OwodaHomeScreen() {
                 </Pressable>
               </View>
               <Pressable
-                onPress={() => {
-                  void Haptics.selectionAsync()
-                  setReceiveOpen(true)
-                }}
+                onPress={() => setReceiveOpen(true)}
                 onLongPress={() => void copyAddressQuick()}
                 style={({ pressed }) => [
                   {
@@ -380,10 +376,7 @@ export function OwodaHomeScreen() {
               </View>
 
               <Pressable
-                onPress={() => {
-                  void Haptics.selectionAsync()
-                  setDemoMainnetPreview(!demoPreview)
-                }}
+                onPress={() => setDemoMainnetPreview(!demoPreview)}
                 style={({ pressed }) => [
                   {
                     backgroundColor: demoPreview ? palette.accentSoft : palette.subtle,
@@ -437,10 +430,7 @@ export function OwodaHomeScreen() {
 
             {/* Owoda Save Entry Card (SafeLock On-Chain + Target Save) */}
             <Pressable
-              onPress={() => {
-                void Haptics.selectionAsync()
-                router.push('/save')
-              }}
+              onPress={() => router.push('/save')}
               style={({ pressed }) => [
                 {
                   backgroundColor: isDark ? '#10221A' : '#EDF6F1',
@@ -980,10 +970,7 @@ export function OwodaHomeScreen() {
           <Text style={{ fontSize: 13, fontWeight: '700', color: palette.ink }}>Live Naira Rates</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <Pressable
-              onPress={() => {
-                void Haptics.selectionAsync()
-                setConverterOpen(true)
-              }}
+              onPress={() => setConverterOpen(true)}
               style={{
                 flexDirection: 'row',
                 alignItems: 'center',
@@ -1107,10 +1094,7 @@ function QuickActionButton({
 }) {
   return (
     <Pressable
-      onPress={() => {
-        void Haptics.selectionAsync()
-        onPress()
-      }}
+      onPress={onPress}
       style={({ pressed }) => [
         {
           flex: 1,

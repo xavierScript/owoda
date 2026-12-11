@@ -179,7 +179,7 @@ async function confirmSignatureOnChain({
   assertIsSignature(signature)
   let expired = false
 
-  for (let i = 0; i < 45; i++) {
+  for (let i = 0; i < 40; i++) {
     const {
       value: [status],
     } = await client.rpc.getSignatureStatuses([signature]).send()
@@ -194,9 +194,11 @@ async function confirmSignatureOnChain({
       throw new Error('Transaction was not confirmed before its blockhash expired.')
     }
 
-    const currentHeight = await client.rpc.getBlockHeight({ commitment: 'confirmed' }).send()
-    expired = currentHeight > lastValidBlockHeight
-    await new Promise((resolve) => setTimeout(resolve, 1000))
+    if (i > 0 && i % 4 === 0) {
+      const currentHeight = await client.rpc.getBlockHeight({ commitment: 'confirmed' }).send()
+      expired = currentHeight > lastValidBlockHeight
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1200))
   }
 
   return signature
@@ -215,12 +217,12 @@ async function signSendAndConfirmInstruction({
   instruction: Instruction
   extraRequiredLamports?: bigint
 }): Promise<string> {
-  const {
-    context: { slot: minContextSlot },
-    value: latestBlockhash,
-  } = await client.rpc.getLatestBlockhash({ commitment: 'confirmed' }).send()
+  const { value: latestBlockhash } = await client.rpc
+    .getLatestBlockhash({ commitment: 'confirmed' })
+    .send()
 
-  const signer = getTransactionSigner(account.address, minContextSlot)
+  // Pass 0n for minContextSlot so wallets (e.g. Phantom on Devnet) do not stall when their RPC lags by 1-2 slots
+  const signer = getTransactionSigner(account.address, 0n)
   const message = pipe(
     createTransactionMessage({ version: 0 }),
     (txMsg) => setTransactionMessageFeePayerSigner(signer, txMsg),

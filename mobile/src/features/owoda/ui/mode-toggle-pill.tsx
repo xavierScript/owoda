@@ -1,4 +1,3 @@
-import * as Haptics from 'expo-haptics'
 import { Pressable, Text, View } from 'react-native'
 import { useTheme } from '@/features/shell/data-access/use-theme'
 import { setOwodaMode, useOwodaMode, type OwodaMode } from '../data-access/owoda-store'
@@ -11,7 +10,6 @@ export function ModeTogglePill({ onChange }: { onChange?: (mode: OwodaMode) => v
 
   function select(next: OwodaMode) {
     if (next === mode) return
-    void Haptics.selectionAsync()
     setOwodaMode(next)
     onChange?.(next)
   }

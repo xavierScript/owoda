@@ -6,7 +6,7 @@ Owoda is structured to submit directly to the **Solana dApp Store** (`https://pu
 
 - **App Name:** Owoda
 - **Android Package ID:** `com.owoda.app` (defined in `mobile/app.json` → `expo.android.package`)
-- **Current Version:** `1.1.0` (`android.versionCode: 3`)
+- **Current Version:** `1.1.1` (`android.versionCode: 4`)
 - **Category:** Finance / Payments
 - **Short Description (≤80 chars):**
   > Your crypto, spending, savings & voice-confirmed POS — priced in Naira.

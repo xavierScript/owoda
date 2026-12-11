@@ -52,13 +52,13 @@ Nigerian crypto earners, freelancers, and small business owners hold SOL and USD
 ## Field Testing & Early User Feedback (Dec 2026)
 
 - **Early Tester Feedback & Mainnet Waitlist Form:** [forms.gle/ujbvGA45rC83uyuT8](https://forms.gle/ujbvGA45rC83uyuT8) *(also accessible in-app under **Profile → Send Feedback / Report a Bug**)*
-
-> Replace these placeholders after running 5-minute hands-on APK tests with 3–5 real Nigerian users before submission:
->
-> - **Tester 1 (Freelancer / Designer):** *"[Insert real quote on Naira pricing / Split Bill / Owoda Save]"*
-> - **Tester 2 (Small Business Owner):** *"[Insert real quote on Merchant POS keypad & SoundBox voice alert]"*
-> - **Tester 3 (Solana User):** *"[Insert real quote on Token Safety Guard & Naira FX Shield]"*
-> - **Shipped from feedback:** *"[Note 1–2 real polish changes made after testing]"*
+- **Hands-On Android APK Installs:** `3/3` early respondents installed and tested the standalone APK on real Android phones and signed up for Mainnet early access.
+- **Top Standout Features:** **Live Naira balances & profit (`66.7%`)** and **Owoda Save — SafeLock & Target Save (`66.7%`)**; one tester noted the app *"feels smooth, easy, and straight to the point."*
+- **Top Requested Mainnet Features:** **Everyday Nigerian bills with crypto — airtime, data, electricity, cable TV (`66.7%`)**, **Direct Naira bank payouts via licensed partners (`66.7%`)**, and **Pay with any token at a shop counter (`33.3%`)** — directly validating our Phase 1–3 roadmap.
+- **Shipped in `v1.1.1` Directly From Tester Feedback:**
+  1. **Faster, Value-First Onboarding:** Two testers flagged that the 4-step setup felt heavy and didn't immediately answer *"Why am I here?"* → Rebuilt into a **2-screen plain-English flow** showing exact everyday Naira use-cases up front, with *"Try Live Demo First"* auto-enabling `Demo Portfolio` so explorers never hit an empty `₦0` screen.
+  2. **Discreet Android Tap Feel:** Removed noisy motor vibrations from onboarding cards and routine navigation taps, reserving crisp haptics for completed financial actions and copies.
+  3. **Smoother Phantom / MWA Devnet Signing:** Eliminated cross-RPC `minContextSlot` stalls (`0n`), wired live `useowoda.vercel.app` + app icon into MWA `AppIdentity`, reduced confirmation RPC polling load, and added clear Devnet guidance for Phantom users.
 
 ---
 

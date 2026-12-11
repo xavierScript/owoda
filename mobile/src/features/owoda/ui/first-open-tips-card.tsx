@@ -1,5 +1,4 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import * as Haptics from 'expo-haptics'
 import { useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import Animated, { FadeInDown, FadeOutUp } from 'react-native-reanimated'
@@ -43,7 +42,6 @@ export function FirstOpenTipsCard({ onDismiss }: { onDismiss: () => void }) {
   const isLast = idx === QUICK_TIPS.length - 1
 
   function handleNext() {
-    void Haptics.selectionAsync()
     if (isLast) {
       onDismiss()
     } else {
@@ -84,10 +82,7 @@ export function FirstOpenTipsCard({ onDismiss }: { onDismiss: () => void }) {
         </View>
         <Pressable
           hitSlop={10}
-          onPress={() => {
-            void Haptics.selectionAsync()
-            onDismiss()
-          }}
+          onPress={onDismiss}
         >
           <Ionicons name="close" size={16} color={palette.muted} />
         </Pressable>
@@ -117,10 +112,7 @@ export function FirstOpenTipsCard({ onDismiss }: { onDismiss: () => void }) {
           {!isLast ? (
             <Pressable
               hitSlop={8}
-              onPress={() => {
-                void Haptics.selectionAsync()
-                onDismiss()
-              }}
+              onPress={onDismiss}
             >
               <Text style={{ fontSize: 12, fontWeight: '600', color: palette.muted }}>Skip</Text>
             </Pressable>
