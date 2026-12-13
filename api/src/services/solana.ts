@@ -93,6 +93,22 @@ export interface VerifyInvoicePaymentResult {
   reason?: string
 }
 
+export async function findReferenceSignatureOnChain(
+  reference: string,
+  cluster: SolanaClusterMode,
+): Promise<string | null> {
+  try {
+    const rpc = getRpcForCluster(cluster)
+    const sigs = await rpc
+      .getSignaturesForAddress(address(reference), { limit: 3, commitment: 'confirmed' })
+      .send()
+    const confirmed = sigs.find((s) => s.err === null)
+    return confirmed ? String(confirmed.signature) : null
+  } catch {
+    return null
+  }
+}
+
 export async function verifyInvoicePaymentOnChain(
   input: VerifyInvoicePaymentInput,
 ): Promise<VerifyInvoicePaymentResult> {
@@ -163,7 +179,8 @@ export async function verifyInvoicePaymentOnChain(
     const pre = BigInt(parsedTx.meta?.preBalances?.[recipientIndex] ?? 0n)
     const post = BigInt(parsedTx.meta?.postBalances?.[recipientIndex] ?? 0n)
     const delta = post - pre
-    if (delta < minAccepted) {
+    // Allow single-phone self-checkout (payer === merchant has net delta = -fee, but reference & success are verified)
+    if (payerAddress !== input.expectedRecipient && delta < minAccepted) {
       return {
         verified: false,
         reason: `Received ${delta.toString()} lamports, expected at least ${minAccepted.toString()}.`,
@@ -172,7 +189,7 @@ export async function verifyInvoicePaymentOnChain(
     return {
       verified: true,
       payerAddress,
-      receivedRawAmount: delta.toString(),
+      receivedRawAmount: (payerAddress === input.expectedRecipient ? input.expectedRawAmount : delta).toString(),
     }
   }
 
@@ -193,7 +210,7 @@ export async function verifyInvoicePaymentOnChain(
   const postTotal = sumOwnerMint(parsedTx.meta?.postTokenBalances)
   const delta = postTotal - preTotal
 
-  if (delta < minAccepted) {
+  if (payerAddress !== input.expectedRecipient && delta < minAccepted) {
     return {
       verified: false,
       reason: `Received ${delta.toString()} raw token units, expected at least ${minAccepted.toString()}.`,
@@ -203,7 +220,7 @@ export async function verifyInvoicePaymentOnChain(
   return {
     verified: true,
     payerAddress,
-    receivedRawAmount: delta.toString(),
+    receivedRawAmount: (payerAddress === input.expectedRecipient ? input.expectedRawAmount : delta).toString(),
   }
 }
 

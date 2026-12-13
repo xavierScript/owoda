@@ -43,25 +43,40 @@ async function confirmSignatureOnChain({
 }): Promise<string> {
   assertIsSignature(signature)
   let expired = false
+  let consecutiveNetworkErrors = 0
 
-  for (let i = 0; i < 40; i++) {
-    const {
-      value: [status],
-    } = await client.rpc.getSignatureStatuses([signature]).send()
+  for (let i = 0; i < 30; i++) {
+    try {
+      const {
+        value: [status],
+      } = await client.rpc.getSignatureStatuses([signature]).send()
+      consecutiveNetworkErrors = 0
 
-    if (status?.err) {
-      throw new Error(`Transaction failed on chain: ${JSON.stringify(status.err)}`)
-    }
-    if (status?.confirmationStatus === 'confirmed' || status?.confirmationStatus === 'finalized') {
-      return signature
-    }
-    if (expired) {
-      throw new Error('Transaction was not confirmed before its blockhash expired.')
-    }
+      if (status?.err) {
+        throw new Error(`Transaction failed on chain: ${JSON.stringify(status.err)}`)
+      }
+      if (status?.confirmationStatus === 'confirmed' || status?.confirmationStatus === 'finalized') {
+        return signature
+      }
+      if (expired) {
+        throw new Error('Transaction was not confirmed before its blockhash expired.')
+      }
 
-    if (i > 0 && i % 4 === 0) {
-      const currentHeight = await client.rpc.getBlockHeight({ commitment: 'confirmed' }).send()
-      expired = currentHeight > lastValidBlockHeight
+      if (i > 0 && i % 4 === 0) {
+        const currentHeight = await client.rpc.getBlockHeight({ commitment: 'confirmed' }).send()
+        expired = currentHeight > lastValidBlockHeight
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err)
+      // Re-throw genuine on-chain failures; retry transient Android DNS/socket blips after wallet switch
+      if (msg.includes('Transaction failed on chain') || msg.includes('blockhash expired')) {
+        throw err
+      }
+      consecutiveNetworkErrors += 1
+      // After 5 transient mobile RPC failures, hand signature straight to Owoda backend verifier
+      if (consecutiveNetworkErrors >= 5) {
+        return signature
+      }
     }
     await new Promise((resolve) => setTimeout(resolve, 1200))
   }

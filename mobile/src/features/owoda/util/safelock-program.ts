@@ -178,25 +178,38 @@ async function confirmSignatureOnChain({
 }): Promise<string> {
   assertIsSignature(signature)
   let expired = false
+  let consecutiveNetworkErrors = 0
 
-  for (let i = 0; i < 40; i++) {
-    const {
-      value: [status],
-    } = await client.rpc.getSignatureStatuses([signature]).send()
+  for (let i = 0; i < 30; i++) {
+    try {
+      const {
+        value: [status],
+      } = await client.rpc.getSignatureStatuses([signature]).send()
+      consecutiveNetworkErrors = 0
 
-    if (status?.err) {
-      throw new Error(`SafeLock transaction failed on chain: ${JSON.stringify(status.err)}`)
-    }
-    if (status?.confirmationStatus === 'confirmed' || status?.confirmationStatus === 'finalized') {
-      return signature
-    }
-    if (expired) {
-      throw new Error('Transaction was not confirmed before its blockhash expired.')
-    }
+      if (status?.err) {
+        throw new Error(`SafeLock transaction failed on chain: ${JSON.stringify(status.err)}`)
+      }
+      if (status?.confirmationStatus === 'confirmed' || status?.confirmationStatus === 'finalized') {
+        return signature
+      }
+      if (expired) {
+        throw new Error('Transaction was not confirmed before its blockhash expired.')
+      }
 
-    if (i > 0 && i % 4 === 0) {
-      const currentHeight = await client.rpc.getBlockHeight({ commitment: 'confirmed' }).send()
-      expired = currentHeight > lastValidBlockHeight
+      if (i > 0 && i % 4 === 0) {
+        const currentHeight = await client.rpc.getBlockHeight({ commitment: 'confirmed' }).send()
+        expired = currentHeight > lastValidBlockHeight
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err)
+      if (msg.includes('SafeLock transaction failed on chain') || msg.includes('blockhash expired')) {
+        throw err
+      }
+      consecutiveNetworkErrors += 1
+      if (consecutiveNetworkErrors >= 5) {
+        return signature
+      }
     }
     await new Promise((resolve) => setTimeout(resolve, 1200))
   }

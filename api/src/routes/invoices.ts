@@ -17,6 +17,7 @@ import {
 import { notifyWallet } from '../services/push.js'
 import {
   buildSolanaPayUrl,
+  findReferenceSignatureOnChain,
   generatePaymentReference,
   isValidSolanaAddress,
   verifyInvoicePaymentOnChain,
@@ -186,7 +187,7 @@ export async function invoiceRoutes(app: FastifyInstance): Promise<void> {
   // Lookup invoice + live CoinGecko Token Safety Guard + live NGN drift check
   app.get('/api/invoices/:id', async (request, reply) => {
     const { id } = z.object({ id: z.string() }).parse(request.params)
-    const invoice = await prisma.invoice.findUnique({
+    let invoice = await prisma.invoice.findUnique({
       where: { id },
       include: { payment: true },
     })
@@ -196,6 +197,91 @@ export async function invoiceRoutes(app: FastifyInstance): Promise<void> {
     }
 
     let status = invoice.status
+
+    // True Solana Pay reference auto-discovery: if buyer's wallet broadcast on-chain
+    // (even if buyer's phone lost 4G before calling /verify), settle automatically on the server!
+    if (status === 'PENDING' && !invoice.payment) {
+      const refSig = await findReferenceSignatureOnChain(
+        invoice.reference,
+        invoice.cluster as SolanaClusterMode,
+      )
+      if (refSig) {
+        const alreadyClaimed = await prisma.payment.findUnique({ where: { signature: refSig } })
+        if (!alreadyClaimed) {
+          const isNativeSolCheck = invoice.tokenMint === 'So11111111111111111111111111111111111111112'
+          const mProfile = await prisma.walletProfile.findUnique({
+            where: { address: invoice.merchantAddress },
+          })
+          const feeInfo = computePosFeeBreakdown({
+            amountNgn: invoice.amountNgn,
+            tokenAmountRaw: invoice.tokenAmountRaw,
+            tokenDecimals: invoice.tokenDecimals,
+            isNativeSol: isNativeSolCheck,
+            merchantAddress: invoice.merchantAddress,
+            sgtVerified: Boolean(mProfile?.sgtVerified),
+          })
+          const check = await verifyInvoicePaymentOnChain({
+            txSignature: refSig,
+            cluster: invoice.cluster as SolanaClusterMode,
+            expectedRecipient: invoice.merchantAddress,
+            expectedTokenMint: invoice.tokenMint,
+            expectedRawAmount: BigInt(feeInfo.merchantNetRaw),
+            expectedReference: invoice.reference,
+            isNativeSol: isNativeSolCheck,
+          }).catch(() => ({ verified: false as const, payerAddress: undefined }))
+
+          if (check.verified) {
+            const liveQuote = await getTokenQuoteNgn(invoice.tokenSymbol).catch(() => null)
+            const amountNgnAtReceipt = liveQuote
+              ? Number(invoice.tokenAmount) * liveQuote.priceNgn
+              : invoice.amountNgn
+            const confirmedPayer = check.payerAddress ?? 'unknown'
+            try {
+              const [updatedInv, createdPay] = await prisma.$transaction([
+                prisma.invoice.update({
+                  where: { id: invoice.id },
+                  data: { status: 'PAID', paidAt: new Date() },
+                }),
+                prisma.payment.create({
+                  data: {
+                    invoiceId: invoice.id,
+                    signature: refSig,
+                    payerAddress: confirmedPayer,
+                    recipientAddress: invoice.merchantAddress,
+                    tokenMint: invoice.tokenMint,
+                    tokenSymbol: invoice.tokenSymbol,
+                    tokenAmount: invoice.tokenAmount,
+                    amountNgnAtQuote: invoice.amountNgn,
+                    amountNgnAtReceipt,
+                    cluster: invoice.cluster,
+                  },
+                }),
+              ])
+              invoice = { ...updatedInv, payment: createdPay }
+              status = 'PAID'
+              void notifyWallet({
+                walletAddress: invoice.merchantAddress,
+                type: 'PAYMENT_RECEIVED',
+                title: `Payment Received: ₦${Math.round(amountNgnAtReceipt).toLocaleString('en-NG')}`,
+                body: `Verified ${invoice.tokenAmount} ${invoice.tokenSymbol} on Solana (${invoice.cluster}).`,
+                data: { invoiceId: invoice.id, signature: refSig },
+              }).catch(() => undefined)
+            } catch {
+              // Concurrent settlement succeeded; re-read fresh row
+              const fresh = await prisma.invoice.findUnique({
+                where: { id: invoice.id },
+                include: { payment: true },
+              })
+              if (fresh) {
+                invoice = fresh
+                status = fresh.status
+              }
+            }
+          }
+        }
+      }
+    }
+
     if (status === 'PENDING' && Date.now() > invoice.expiresAt.getTime()) {
       status = 'EXPIRED'
       await prisma.invoice.update({ where: { id: invoice.id }, data: { status: 'EXPIRED' } })
@@ -376,7 +462,7 @@ export async function invoiceRoutes(app: FastifyInstance): Promise<void> {
       return reply.status(400).send({ error: 'Invalid merchant Solana address.' })
     }
 
-    const [invoices, rates, merchantProfile] = await Promise.all([
+    const [rawInvoices, rates, merchantProfile] = await Promise.all([
       prisma.invoice.findMany({
         where: { merchantAddress: address },
         orderBy: { createdAt: 'desc' },
@@ -388,9 +474,85 @@ export async function invoiceRoutes(app: FastifyInstance): Promise<void> {
     ])
 
     const sgtWaived = Boolean(merchantProfile?.sgtVerified)
-    let estimatedFeesNgn = 0
-
     const now = Date.now()
+
+    // Auto-settle up to 5 recent PENDING invoices that already landed on Solana via reference key
+    const recentPending = rawInvoices
+      .filter((inv) => inv.status === 'PENDING' && !inv.payment && now - inv.createdAt.getTime() < 6 * 60 * 60_000)
+      .slice(0, 5)
+
+    for (const inv of recentPending) {
+      const refSig = await findReferenceSignatureOnChain(inv.reference, inv.cluster as SolanaClusterMode)
+      if (!refSig) continue
+      const alreadyClaimed = await prisma.payment.findUnique({ where: { signature: refSig } })
+      if (alreadyClaimed) continue
+      const isNativeSol = inv.tokenMint === 'So11111111111111111111111111111111111111112'
+      const feeInfo = computePosFeeBreakdown({
+        amountNgn: inv.amountNgn,
+        tokenAmountRaw: inv.tokenAmountRaw,
+        tokenDecimals: inv.tokenDecimals,
+        isNativeSol,
+        merchantAddress: inv.merchantAddress,
+        sgtVerified: sgtWaived,
+      })
+      const check = await verifyInvoicePaymentOnChain({
+        txSignature: refSig,
+        cluster: inv.cluster as SolanaClusterMode,
+        expectedRecipient: inv.merchantAddress,
+        expectedTokenMint: inv.tokenMint,
+        expectedRawAmount: BigInt(feeInfo.merchantNetRaw),
+        expectedReference: inv.reference,
+        isNativeSol,
+      }).catch(() => ({ verified: false as const, payerAddress: undefined }))
+      if (!check.verified) continue
+
+      const liveRate = rates.tokens.find((t) => t.symbol === inv.tokenSymbol)
+      const amountNgnAtReceipt = liveRate ? Number(inv.tokenAmount) * liveRate.priceNgn : inv.amountNgn
+      try {
+        const [updatedInv, createdPay] = await prisma.$transaction([
+          prisma.invoice.update({
+            where: { id: inv.id },
+            data: { status: 'PAID', paidAt: new Date() },
+          }),
+          prisma.payment.create({
+            data: {
+              invoiceId: inv.id,
+              signature: refSig,
+              payerAddress: check.payerAddress ?? 'unknown',
+              recipientAddress: inv.merchantAddress,
+              tokenMint: inv.tokenMint,
+              tokenSymbol: inv.tokenSymbol,
+              tokenAmount: inv.tokenAmount,
+              amountNgnAtQuote: inv.amountNgn,
+              amountNgnAtReceipt,
+              cluster: inv.cluster,
+            },
+          }),
+        ])
+        inv.status = updatedInv.status
+        inv.paidAt = updatedInv.paidAt
+        inv.payment = createdPay
+      } catch {
+        // Ignore concurrent settlement race
+      }
+    }
+
+    // Lazily expire stale PENDING invoices so Recent Invoices reflects accurate status
+    const expiredIds: string[] = []
+    const invoices = rawInvoices.map((inv) => {
+      if (inv.status === 'PENDING' && now > inv.expiresAt.getTime()) {
+        expiredIds.push(inv.id)
+        return { ...inv, status: 'EXPIRED' as const }
+      }
+      return inv
+    })
+    if (expiredIds.length > 0) {
+      void prisma.invoice
+        .updateMany({ where: { id: { in: expiredIds } }, data: { status: 'EXPIRED' } })
+        .catch(() => undefined)
+    }
+
+    let estimatedFeesNgn = 0
     const oneDayAgo = now - 24 * 60 * 60_000
     const sevenDaysAgo = now - 7 * 24 * 60 * 60_000
 

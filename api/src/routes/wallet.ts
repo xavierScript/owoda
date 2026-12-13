@@ -347,7 +347,13 @@ export async function walletRoutes(app: FastifyInstance): Promise<void> {
       })
     }
 
-    const usdToNgn = mainnetIntel?.usdToNgn ?? (await getCoreMarketRates()).usdToNgn
+    const coreRates = await getCoreMarketRates()
+    const usdToNgn = mainnetIntel?.usdToNgn ?? coreRates.usdToNgn
+    const rateBySymbol = new Map(coreRates.tokens.map((t) => [t.symbol.toUpperCase(), t.priceNgn]))
+    const holdingPriceBySymbol = new Map(
+      (mainnetIntel?.holdings ?? []).map((h) => [h.symbol.toUpperCase(), h.priceNgn]),
+    )
+
     for (const cgTx of mainnetIntel?.recentTransfers ?? []) {
       const txObj = cgTx as Record<string, unknown>
       const sig = String(txObj.tx_hash ?? txObj.transaction_hash ?? txObj.id ?? '')
@@ -356,7 +362,14 @@ export async function walletRoutes(app: FastifyInstance): Promise<void> {
       const isIn = dir.includes('in') || dir.includes('receive')
       const symbol = String(txObj.token_symbol ?? txObj.symbol ?? 'SPL').toUpperCase()
       const amount = String(txObj.amount ?? txObj.token_amount ?? '0')
-      const valUsd = Number(txObj.value_usd ?? txObj.usd_value ?? 0)
+      const amountNum = Math.abs(Number(amount))
+      const valUsd = Number(txObj.value_usd ?? txObj.usd_value ?? txObj.total_value_usd ?? 0)
+      const fallbackPriceNgn =
+        rateBySymbol.get(symbol) ??
+        holdingPriceBySymbol.get(symbol) ??
+        (symbol === 'USDC' || symbol === 'USDT' ? usdToNgn : 0)
+      const computedNgn =
+        valUsd > 0 ? valUsd * usdToNgn : Number.isFinite(amountNum) ? amountNum * fallbackPriceNgn : 0
       const ts = String(txObj.timestamp ?? txObj.block_timestamp ?? new Date().toISOString())
       entries.push({
         id: `cg_${sig || Math.random()}`,
@@ -365,7 +378,7 @@ export async function walletRoutes(app: FastifyInstance): Promise<void> {
         subtitle: 'Solana mainnet · CoinGecko wallet feed',
         tokenAmount: amount,
         tokenSymbol: symbol,
-        amountNgn: valUsd * usdToNgn,
+        amountNgn: computedNgn,
         direction: isIn ? 'in' : 'out',
         signature: sig,
         cluster: 'mainnet',
