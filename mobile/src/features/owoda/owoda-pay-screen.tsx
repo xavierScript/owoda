@@ -7,6 +7,7 @@ import { useToast } from 'heroui-native/toast'
 import { useEffect, useState } from 'react'
 import {
   ActivityIndicator,
+  Keyboard,
   Pressable,
   ScrollView,
   Share,
@@ -473,7 +474,6 @@ function MerchantPosView() {
   const [digits, setDigits] = useState('5000')
   const [selectedSymbol, setSelectedSymbol] = useState<'SOL' | 'USDC' | 'SKR'>('SOL')
   const [memo, setMemo] = useState('')
-  const [showNoteField, setShowNoteField] = useState(false)
   const [created, setCreated] = useState<CreateInvoiceResponse | null>(null)
   const [nowMs, setNowMs] = useState(() => Date.now())
 
@@ -528,6 +528,7 @@ function MerchantPosView() {
     selectedRate && selectedRate.priceNgn > 0 ? parsedAmountNgn / selectedRate.priceNgn : 0
 
   function pressKey(key: string) {
+    Keyboard.dismiss()
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
     if (key === 'BACK') {
       setDigits((prev) => (prev.length <= 1 ? '0' : prev.slice(0, -1)))
@@ -901,19 +902,20 @@ function MerchantPosView() {
           {selectedRate ? ` · 1 ${effectiveSymbol} = ${formatNgn(selectedRate.priceNgn)}` : ''}
         </Text>
 
-        {/* Quick Fill Chips + Collapsible Note */}
+        {/* Quick Fill Chips */}
         <View style={{ flexDirection: 'row', gap: 7, marginTop: 2 }}>
           {QUICK_NAIRA_AMOUNTS.map((amt) => (
             <Pressable
               key={amt}
               onPress={() => {
+                Keyboard.dismiss()
                 setDigits(String(amt))
               }}
               style={{
                 backgroundColor: palette.surface,
                 borderWidth: 1,
                 borderColor: palette.hairline,
-                paddingHorizontal: 11,
+                paddingHorizontal: 12,
                 paddingVertical: 5,
                 borderRadius: 999,
               }}
@@ -923,46 +925,50 @@ function MerchantPosView() {
               </Text>
             </Pressable>
           ))}
-          <Pressable
-            onPress={() => setShowNoteField((v) => !v)}
-            style={{
-              backgroundColor: showNoteField || memo ? palette.accentSoft : palette.subtle,
-              paddingHorizontal: 10,
-              paddingVertical: 5,
-              borderRadius: 999,
-            }}
-          >
-            <Text style={{ fontSize: 11, fontWeight: '600', color: showNoteField || memo ? palette.accent : palette.muted }}>
-              {memo ? 'Note ✓' : '+ Note'}
-            </Text>
-          </Pressable>
         </View>
 
-        {showNoteField ? (
+        {/* Compact Always-Visible Description Field */}
+        <View
+          style={{
+            width: '100%',
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 8,
+            backgroundColor: palette.surface,
+            borderWidth: 1,
+            borderColor: memo.trim() ? palette.accent : palette.hairline,
+            borderRadius: 12,
+            paddingHorizontal: 12,
+            height: 40,
+          }}
+        >
+          <Ionicons name="create-outline" size={15} color={memo.trim() ? palette.accent : palette.muted} />
           <TextInput
             value={memo}
             onChangeText={setMemo}
-            placeholder="Table 4, Jollof & Drinks"
+            placeholder="Add description (e.g. Jollof & Drinks) — optional"
             placeholderTextColor={palette.muted}
+            returnKeyType="done"
+            maxLength={80}
             style={{
-              width: '100%',
-              backgroundColor: palette.surface,
-              borderWidth: 1,
-              borderColor: palette.hairline,
-              borderRadius: 12,
-              paddingHorizontal: 14,
-              paddingVertical: 9,
+              flex: 1,
               fontSize: 13,
               color: palette.ink,
+              paddingVertical: 0,
             }}
           />
-        ) : null}
+          {memo.length > 0 ? (
+            <Pressable hitSlop={8} onPress={() => setMemo('')}>
+              <Ionicons name="close-circle" size={16} color={palette.muted} />
+            </Pressable>
+          ) : null}
+        </View>
       </View>
 
       {/* Edge-to-Edge Tactile Numeric Keypad */}
-      <View style={{ gap: 8 }}>
+      <View style={{ gap: 6 }}>
         {KEYPAD_ROWS.map((row, rIdx) => (
-          <View key={rIdx} style={{ flexDirection: 'row', gap: 8 }}>
+          <View key={rIdx} style={{ flexDirection: 'row', gap: 7 }}>
             {row.map((key) => (
               <Pressable
                 key={key}
@@ -970,8 +976,8 @@ function MerchantPosView() {
                 onLongPress={key === 'BACK' ? () => setDigits('0') : undefined}
                 style={({ pressed }) => ({
                   flex: 1,
-                  height: 54,
-                  borderRadius: 14,
+                  height: 49,
+                  borderRadius: 13,
                   backgroundColor: pressed ? palette.subtle : palette.surface,
                   alignItems: 'center',
                   justifyContent: 'center',
