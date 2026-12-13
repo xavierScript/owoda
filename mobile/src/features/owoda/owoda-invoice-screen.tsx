@@ -1,10 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import * as Haptics from 'expo-haptics'
-import { useLocalSearchParams } from 'expo-router'
+import { router, Stack, useLocalSearchParams } from 'expo-router'
 import { useToast } from 'heroui-native/toast'
-import { useState } from 'react'
-import { ActivityIndicator, Pressable, ScrollView, Share, Text, View } from 'react-native'
+import { useEffect, useState } from 'react'
+import { ActivityIndicator, BackHandler, Pressable, ScrollView, Share, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
@@ -23,13 +23,41 @@ import { formatNgn, formatPct } from './util/format-ngn'
 import { triggerLocalNotification } from './util/register-push-notifications'
 
 export function OwodaInvoiceScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>()
+  const { id, from } = useLocalSearchParams<{ id: string; from?: string }>()
   const { account, connect, getTransactionSigner } = useMobileWallet()
   const { client, cluster } = useAppCluster()
   const { isDark } = useTheme()
   const palette = isDark ? OWODA_COLORS.dark : OWODA_COLORS.light
   const insets = useSafeAreaInsets()
   const { toast } = useToast()
+
+  const cameFromOverview = from === 'overview'
+
+  useEffect(() => {
+    if (!cameFromOverview) return
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      router.navigate('/')
+      return true
+    })
+    return () => sub.remove()
+  }, [cameFromOverview])
+
+  const customHeader = cameFromOverview ? (
+    <Stack.Screen
+      options={{
+        title: 'Owoda Checkout',
+        headerLeft: () => (
+          <Pressable
+            hitSlop={10}
+            onPress={() => router.navigate('/')}
+            style={{ paddingRight: 16, paddingVertical: 4 }}
+          >
+            <Ionicons name="arrow-back" size={22} color={palette.ink} />
+          </Pressable>
+        ),
+      }}
+    />
+  ) : null
 
   const [paying, setPaying] = useState(false)
   const [txStage, setTxStage] = useState<string | null>(null)
@@ -100,6 +128,7 @@ export function OwodaInvoiceScreen() {
   if (detailQuery.isLoading) {
     return (
       <View style={{ flex: 1, backgroundColor: palette.canvas, padding: 18, gap: 16 }}>
+        {customHeader}
         <SkeletonBox width="100%" height={200} radius={20} />
         <SkeletonBox width="100%" height={64} radius={16} />
         <SkeletonBox width="100%" height={54} radius={16} />
@@ -119,6 +148,7 @@ export function OwodaInvoiceScreen() {
           gap: 10,
         }}
       >
+        {customHeader}
         <Ionicons name="receipt-outline" size={38} color={palette.muted} />
         <Text style={{ fontSize: 17, fontWeight: '700', color: palette.ink }}>
           Invoice not found
@@ -135,6 +165,7 @@ export function OwodaInvoiceScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: palette.canvas }}>
+      {customHeader}
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{ padding: 18, gap: 16, paddingBottom: 120 }}

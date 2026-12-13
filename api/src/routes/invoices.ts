@@ -464,7 +464,7 @@ export async function invoiceRoutes(app: FastifyInstance): Promise<void> {
 
     const [rawInvoices, rates, merchantProfile] = await Promise.all([
       prisma.invoice.findMany({
-        where: { merchantAddress: address },
+        where: { merchantAddress: address, status: { not: 'CANCELLED' } },
         orderBy: { createdAt: 'desc' },
         take: 50,
         include: { payment: true },
@@ -644,6 +644,26 @@ export async function invoiceRoutes(app: FastifyInstance): Promise<void> {
       observedAt: rates.observedAt,
       attribution: COINGECKO_ATTRIBUTION,
     }
+  })
+
+  // Clear all unpaid PENDING invoices for a merchant (marks them CANCELLED; never touches PAID invoices)
+  app.post('/api/merchant/:address/invoices/clear-pending', async (request, reply) => {
+    const { address } = z.object({ address: z.string() }).parse(request.params)
+    if (!isValidSolanaAddress(address)) {
+      return reply.status(400).send({ error: 'Invalid merchant Solana address.' })
+    }
+
+    const result = await prisma.invoice.updateMany({
+      where: {
+        merchantAddress: address,
+        status: 'PENDING',
+      },
+      data: {
+        status: 'CANCELLED',
+      },
+    })
+
+    return { clearedCount: result.count }
   })
 
   // Buyer payment history & receipts

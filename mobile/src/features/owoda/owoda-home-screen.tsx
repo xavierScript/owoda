@@ -6,7 +6,7 @@ import * as Haptics from 'expo-haptics'
 import { router } from 'expo-router'
 import { useToast } from 'heroui-native/toast'
 import { useEffect, useState } from 'react'
-import { Pressable, RefreshControl, ScrollView, Share, Text, View } from 'react-native'
+import { Alert, Pressable, RefreshControl, ScrollView, Share, Text, View } from 'react-native'
 import Animated, { FadeInDown } from 'react-native-reanimated'
 
 import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
@@ -27,6 +27,7 @@ import {
 } from './data-access/owoda-store'
 import {
   clusterIdToMode,
+  useClearPendingInvoices,
   useCoreMarketRates,
   useMerchantInsights,
   useResolveSkrAddressBackend,
@@ -81,6 +82,7 @@ export function OwodaHomeScreen() {
     staleTime: 20_000,
   })
   const merchantQuery = useMerchantInsights(mode === 'MERCHANT' ? address : undefined)
+  const clearPendingInvoices = useClearPendingInvoices(address)
   const profileQuery = useWalletProfile(address)
   const skrQuery = useResolveSkrAddressBackend(address)
   const updateProfile = useUpdateWalletProfile(address)
@@ -911,42 +913,103 @@ export function OwodaHomeScreen() {
               <Text style={{ fontSize: 13, fontWeight: '700', color: palette.ink }}>
                 Recent Invoices
               </Text>
-              {(merchantQuery.data?.recentInvoices.length ?? 0) > 0 ? (
-                <Pressable
-                  onPress={() => {
-                    const list = merchantQuery.data?.recentInvoices ?? []
-                    shareMerchantStatementCsv(
-                      list,
-                      profileQuery.data?.profile.businessName || businessName || 'Owoda Merchant',
-                    )
-                      .then(() => {
-                        toast.show({
-                          label: 'Statement ready',
-                          description: `Exported ${list.length} invoice(s) as CSV.`,
-                          variant: 'success',
-                          placement: 'bottom',
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                {(merchantQuery.data?.summary.pendingCount ?? 0) > 0 ? (
+                  <Pressable
+                    disabled={clearPendingInvoices.isPending}
+                    onPress={() => {
+                      const count = merchantQuery.data?.summary.pendingCount ?? 0
+                      Alert.alert(
+                        'Clear pending invoices?',
+                        `Cancel ${count} unpaid pending invoice${count === 1 ? '' : 's'}? Paid receipts will not be affected.`,
+                        [
+                          { text: 'Keep', style: 'cancel' },
+                          {
+                            text: 'Clear Pending',
+                            style: 'destructive',
+                            onPress: () => {
+                              clearPendingInvoices
+                                .mutateAsync()
+                                .then((res) => {
+                                  void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+                                  toast.show({
+                                    label: 'Pending invoices cleared',
+                                    description: `Cancelled ${res.clearedCount} pending invoice${res.clearedCount === 1 ? '' : 's'}.`,
+                                    variant: 'success',
+                                    placement: 'bottom',
+                                  })
+                                })
+                                .catch((err) => {
+                                  toast.show({
+                                    label: 'Could not clear pending',
+                                    description: err instanceof Error ? err.message : String(err),
+                                    variant: 'danger',
+                                    placement: 'bottom',
+                                  })
+                                })
+                            },
+                          },
+                        ],
+                      )
+                    }}
+                    style={({ pressed }) => [
+                      {
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 4,
+                        backgroundColor: palette.surface,
+                        borderWidth: 1,
+                        borderColor: palette.hairline,
+                        paddingHorizontal: 10,
+                        paddingVertical: 5,
+                        borderRadius: 999,
+                      },
+                      pressed && PRESS_FEEDBACK,
+                    ]}
+                  >
+                    <Ionicons name="trash-outline" size={12} color={palette.muted} />
+                    <Text style={{ fontSize: 11, fontWeight: '700', color: palette.muted }}>
+                      {clearPendingInvoices.isPending ? 'Clearing...' : 'Clear Pending'}
+                    </Text>
+                  </Pressable>
+                ) : null}
+                {(merchantQuery.data?.recentInvoices.length ?? 0) > 0 ? (
+                  <Pressable
+                    onPress={() => {
+                      const list = merchantQuery.data?.recentInvoices ?? []
+                      shareMerchantStatementCsv(
+                        list,
+                        profileQuery.data?.profile.businessName || businessName || 'Owoda Merchant',
+                      )
+                        .then(() => {
+                          toast.show({
+                            label: 'Statement ready',
+                            description: `Exported ${list.length} invoice(s) as CSV.`,
+                            variant: 'success',
+                            placement: 'bottom',
+                          })
                         })
-                      })
-                      .catch(() => undefined)
-                  }}
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 5,
-                    backgroundColor: palette.surface,
-                    borderWidth: 1,
-                    borderColor: palette.hairline,
-                    paddingHorizontal: 10,
-                    paddingVertical: 5,
-                    borderRadius: 999,
-                  }}
-                >
-                  <Ionicons name="download-outline" size={13} color={palette.accent} />
-                  <Text style={{ fontSize: 11, fontWeight: '700', color: palette.accent }}>
-                    Export CSV
-                  </Text>
-                </Pressable>
-              ) : null}
+                        .catch(() => undefined)
+                    }}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 5,
+                      backgroundColor: palette.surface,
+                      borderWidth: 1,
+                      borderColor: palette.hairline,
+                      paddingHorizontal: 10,
+                      paddingVertical: 5,
+                      borderRadius: 999,
+                    }}
+                  >
+                    <Ionicons name="download-outline" size={13} color={palette.accent} />
+                    <Text style={{ fontSize: 11, fontWeight: '700', color: palette.accent }}>
+                      Export CSV
+                    </Text>
+                  </Pressable>
+                ) : null}
+              </View>
             </View>
             {(merchantQuery.data?.recentInvoices.length ?? 0) === 0 ? (
               <View
@@ -982,7 +1045,12 @@ export function OwodaHomeScreen() {
                   return (
                     <Pressable
                       key={inv.id}
-                      onPress={() => router.push({ pathname: '/pay/invoice/[id]', params: { id: inv.id } })}
+                      onPress={() =>
+                        router.push({
+                          pathname: '/pay/invoice/[id]',
+                          params: { id: inv.id, from: 'overview' },
+                        })
+                      }
                       style={{
                         flexDirection: 'row',
                         alignItems: 'center',

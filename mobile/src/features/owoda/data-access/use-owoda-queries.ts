@@ -149,6 +149,16 @@ export function useMerchantInsights(address?: string) {
   })
 }
 
+export function useClearPendingInvoices(address?: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: () => owodaApi.clearPendingInvoices(address!),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['owoda', 'merchant-insights', address] })
+    },
+  })
+}
+
 export function usePriceAlerts(walletAddress?: string) {
   return useQuery({
     queryKey: ['owoda', 'alerts', walletAddress],

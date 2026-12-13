@@ -633,6 +633,12 @@ export const owodaApi = {
   getMerchantInsights: (address: string) =>
     apiRequest<MerchantInsightsResponse>(`/api/merchant/${encodeURIComponent(address)}/insights`),
 
+  clearPendingInvoices: (address: string) =>
+    apiRequest<{ clearedCount: number }>(
+      `/api/merchant/${encodeURIComponent(address)}/invoices/clear-pending`,
+      { method: 'POST', body: JSON.stringify({}) },
+    ),
+
   getAlerts: (walletAddress: string) =>
     apiRequest<{ alerts: PriceAlertRecord[]; attribution: CoinGeckoAttribution }>(
       `/api/alerts/${encodeURIComponent(walletAddress)}`,
