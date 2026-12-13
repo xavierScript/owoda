@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import { CameraView, useCameraPermissions } from 'expo-camera'
 import * as Haptics from 'expo-haptics'
-import { router } from 'expo-router'
+import { router, useLocalSearchParams } from 'expo-router'
 import { useToast } from 'heroui-native/toast'
 import { useEffect, useState } from 'react'
 import {
@@ -477,6 +477,15 @@ function MerchantPosView() {
   const [created, setCreated] = useState<CreateInvoiceResponse | null>(null)
   const [nowMs, setNowMs] = useState(() => Date.now())
 
+  const { fresh } = useLocalSearchParams<{ fresh?: string }>()
+  const [lastFresh, setLastFresh] = useState(fresh)
+  if (fresh && fresh !== lastFresh) {
+    setLastFresh(fresh)
+    setCreated(null)
+    setMemo('')
+    setDigits('0')
+  }
+
   const ratesQuery = useCoreMarketRates()
   const createInvoice = useCreateInvoice()
 
@@ -610,13 +619,16 @@ function MerchantPosView() {
         style={{ flex: 1, backgroundColor: palette.canvas }}
         contentContainerStyle={{ paddingHorizontal: 18, paddingTop: 10, paddingBottom: 32, gap: 18 }}
       >
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
           <Pressable
-            onPress={() => setCreated(null)}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}
+            onPress={() => {
+              setCreated(null)
+              setMemo('')
+            }}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}
           >
-            <Ionicons name="arrow-back" size={20} color={palette.ink} />
-            <Text style={{ fontSize: 15, fontWeight: '700', color: palette.ink }}>New Charge</Text>
+            <Ionicons name="arrow-back" size={19} color={palette.ink} />
+            <Text style={{ fontSize: 14, fontWeight: '700', color: palette.ink }}>Keypad</Text>
           </Pressable>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Pressable
@@ -797,9 +809,15 @@ function MerchantPosView() {
               </Text>
             </Pressable>
             <Pressable
-              onPress={() =>
-                router.push({ pathname: '/pay/invoice/[id]', params: { id: created.invoice.id } })
-              }
+              onPress={() => {
+                if (liveStatus === 'PAID' || liveStatus === 'EXPIRED') {
+                  setCreated(null)
+                  setMemo('')
+                  setDigits('0')
+                } else {
+                  router.push({ pathname: '/pay/invoice/[id]', params: { id: created.invoice.id } })
+                }
+              }}
               style={{
                 flex: 1,
                 backgroundColor: palette.subtle,
@@ -810,7 +828,7 @@ function MerchantPosView() {
               }}
             >
               <Text style={{ fontSize: 13, fontWeight: '700', color: palette.ink }}>
-                Open Checkout
+                {liveStatus === 'PAID' || liveStatus === 'EXPIRED' ? 'New Invoice' : 'Open Checkout'}
               </Text>
             </Pressable>
           </View>

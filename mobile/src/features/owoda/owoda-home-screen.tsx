@@ -876,7 +876,7 @@ export function OwodaHomeScreen() {
             )}
 
             <Pressable
-              onPress={() => router.push('/pay')}
+              onPress={() => router.push({ pathname: '/pay', params: { fresh: String(Date.now()) } })}
               style={({ pressed }) => [
                 {
                   backgroundColor: OWODA_COLORS.dark.accent,
