@@ -19,13 +19,14 @@ import { CoinGeckoAttribution } from './ui/coingecko-attribution'
 import { NairaAmount } from './ui/naira-amount'
 import { NgnSparkline } from './ui/ngn-sparkline'
 import { OWODA_COLORS, PRESS_FEEDBACK, TABULAR_NUMS } from './ui/owoda-tokens'
+import { ReturnBackHeader } from './ui/return-back-header'
 import { SafetyVerdictCard } from './ui/safety-verdict-card'
 import { SkeletonBox } from './ui/skeleton'
 import { TokenAvatar } from './ui/token-avatar'
 import { formatNgn, formatPct, formatUsd } from './util/format-ngn'
 
 export function OwodaTokenScreen() {
-  const { mint } = useLocalSearchParams<{ mint: string }>()
+  const { mint, from } = useLocalSearchParams<{ mint: string; from?: string }>()
   const { account } = useMobileWallet()
   const { isDark } = useTheme()
   const palette = isDark ? OWODA_COLORS.dark : OWODA_COLORS.light
@@ -88,6 +89,7 @@ export function OwodaTokenScreen() {
   if (intelQuery.isLoading) {
     return (
       <View style={{ flex: 1, backgroundColor: palette.canvas, padding: 18, gap: 16 }}>
+        <ReturnBackHeader from={from} title="Token Intelligence" />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <SkeletonBox width={44} height={44} radius={22} />
           <View style={{ gap: 6 }}>
@@ -114,6 +116,7 @@ export function OwodaTokenScreen() {
           gap: 8,
         }}
       >
+        <ReturnBackHeader from={from} title="Token Intelligence" />
         <Text style={{ fontSize: 16, fontWeight: '700', color: palette.ink }}>Token not found</Text>
         <Text style={{ fontSize: 13, color: palette.muted, textAlign: 'center' }}>
           CoinGecko has no indexed Solana market data for this contract address yet.
@@ -132,6 +135,7 @@ export function OwodaTokenScreen() {
       style={{ flex: 1, backgroundColor: palette.canvas }}
       contentContainerStyle={{ padding: 18, gap: 18, paddingBottom: 36 }}
     >
+      <ReturnBackHeader from={from} title="Token Intelligence" />
       {/* Asset Identity & Hero NGN Price */}
       <View style={{ gap: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>

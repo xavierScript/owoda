@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import * as Haptics from 'expo-haptics'
+import { useLocalSearchParams } from 'expo-router'
 import { useToast } from 'heroui-native/toast'
 import { useState } from 'react'
 import {
@@ -29,11 +30,13 @@ import {
 import { CoinGeckoAttribution } from './ui/coingecko-attribution'
 import { NairaAmount } from './ui/naira-amount'
 import { OWODA_COLORS, TABULAR_NUMS } from './ui/owoda-tokens'
+import { ReturnBackHeader } from './ui/return-back-header'
 import { formatNgn } from './util/format-ngn'
 
 const QUICK_TOTALS = [10000, 25000, 50000, 100000]
 
 export function OwodaRequestScreen() {
+  const { from } = useLocalSearchParams<{ from?: string }>()
   const { account, connect } = useMobileWallet()
   const { cluster } = useAppCluster()
   const { isDark } = useTheme()
@@ -112,6 +115,7 @@ export function OwodaRequestScreen() {
         style={{ flex: 1, backgroundColor: palette.canvas }}
         contentContainerStyle={{ padding: 18, gap: 16 }}
       >
+        <ReturnBackHeader from={from} title="Request & Split ₦" />
         <View
           style={{
             backgroundColor: palette.surface,
@@ -145,6 +149,7 @@ export function OwodaRequestScreen() {
         style={{ flex: 1, backgroundColor: palette.canvas }}
         contentContainerStyle={{ padding: 18, gap: 18, paddingBottom: 36 }}
       >
+        <ReturnBackHeader from={from} title="Request & Split ₦" />
         <View
           style={{
             backgroundColor: palette.surface,
@@ -262,6 +267,7 @@ export function OwodaRequestScreen() {
       contentContainerStyle={{ padding: 18, gap: 18, paddingBottom: 36 }}
       keyboardShouldPersistTaps="handled"
     >
+      <ReturnBackHeader from={from} title="Request & Split ₦" />
       {/* Total Bill Input Card */}
       <View
         style={{

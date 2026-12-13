@@ -487,13 +487,13 @@ export function OwodaHomeScreen() {
                 icon="paper-plane-outline"
                 label="Send ₦"
                 palette={palette}
-                onPress={() => router.push('/pay/send')}
+                onPress={() => router.push({ pathname: '/pay/send', params: { from: 'home' } })}
               />
               <QuickActionButton
                 icon="git-branch-outline"
                 label="Split ₦"
                 palette={palette}
-                onPress={() => router.push('/pay/request')}
+                onPress={() => router.push({ pathname: '/pay/request', params: { from: 'home' } })}
               />
               <QuickActionButton
                 icon="time-outline"
@@ -655,7 +655,12 @@ export function OwodaHomeScreen() {
                 {portfolioQuery.data!.holdings.slice(0, 8).map((h, idx, arr) => (
                   <Pressable
                     key={`${h.mint}-${h.symbol}`}
-                    onPress={() => router.push({ pathname: '/pay/token/[mint]', params: { mint: h.mint } })}
+                    onPress={() =>
+                      router.push({
+                        pathname: '/pay/token/[mint]',
+                        params: { mint: h.mint, from: 'home' },
+                      })
+                    }
                     style={{
                       flexDirection: 'row',
                       alignItems: 'center',
@@ -909,7 +914,7 @@ export function OwodaHomeScreen() {
 
           {/* Merchant Recent Invoices Ledger */}
           <View style={{ gap: 10 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
               <Text style={{ fontSize: 13, fontWeight: '700', color: palette.ink }}>
                 Recent Invoices
               </Text>
@@ -1145,7 +1150,12 @@ export function OwodaHomeScreen() {
               return (
                 <Pressable
                   key={t.symbol}
-                  onPress={() => router.push({ pathname: '/pay/token/[mint]', params: { mint: t.mainnetMint } })}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/pay/token/[mint]',
+                      params: { mint: t.mainnetMint, from: 'home' },
+                    })
+                  }
                   style={{
                     flexDirection: 'row',
                     alignItems: 'center',

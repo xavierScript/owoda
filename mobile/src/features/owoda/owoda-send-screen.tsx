@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import * as Haptics from 'expo-haptics'
+import { useLocalSearchParams } from 'expo-router'
 import { useToast } from 'heroui-native/toast'
 import { useState } from 'react'
 import {
@@ -33,6 +34,7 @@ import {
 import { CoinGeckoAttribution } from './ui/coingecko-attribution'
 import { NairaAmount } from './ui/naira-amount'
 import { OWODA_COLORS, PRESS_FEEDBACK, TABULAR_NUMS } from './ui/owoda-tokens'
+import { ReturnBackHeader } from './ui/return-back-header'
 import { executeDirectTransfer } from './util/execute-direct-transfer'
 import { formatNgn } from './util/format-ngn'
 import { triggerLocalNotification } from './util/register-push-notifications'
@@ -40,6 +42,7 @@ import { triggerLocalNotification } from './util/register-push-notifications'
 const QUICK_SEND_NGN = [2000, 5000, 10000, 25000]
 
 export function OwodaSendScreen() {
+  const { from } = useLocalSearchParams<{ from?: string }>()
   const { account, connect, getTransactionSigner } = useMobileWallet()
   const { client, cluster } = useAppCluster()
   const { isDark } = useTheme()
@@ -234,6 +237,7 @@ export function OwodaSendScreen() {
         style={{ flex: 1, backgroundColor: palette.canvas }}
         contentContainerStyle={{ padding: 18, gap: 18 }}
       >
+        <ReturnBackHeader from={from} title="Send in ₦" />
         <Animated.View
           entering={FadeInDown.duration(260)}
           style={{
@@ -391,6 +395,7 @@ export function OwodaSendScreen() {
       contentContainerStyle={{ padding: 18, gap: 18, paddingBottom: 36 }}
       keyboardShouldPersistTaps="handled"
     >
+      <ReturnBackHeader from={from} title="Send in ₦" />
       {!account ? (
         <View
           style={{

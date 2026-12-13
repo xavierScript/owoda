@@ -413,7 +413,10 @@ function DiscoverSubView() {
               <Pressable
                 key={item.id}
                 onPress={() =>
-                  router.push({ pathname: '/pay/token/[mint]', params: { mint: item.mint } })
+                  router.push({
+                    pathname: '/pay/token/[mint]',
+                    params: { mint: item.mint, from: 'markets' },
+                  })
                 }
                 style={{
                   flexDirection: 'row',
