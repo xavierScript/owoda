@@ -7,7 +7,7 @@
 > **Track:** `Long Tail: Seeker Mobile Apps with CoinGecko Data`  
 > **Built From Scratch:** December 1–15, 2026 (scaffolded from `npx solana-mobile@latest create --template expo-kit-wallet`)  
 > **Installable Android APK (v1.1.1):** [Download owoda-v1.1.1.apk](https://github.com/xavierScript/owoda/releases/download/v1.1.1/owoda-v1.1.1.apk) · ([Latest Release](https://github.com/xavierScript/owoda/releases/latest))  
-> **3-Minute Demo Video:** `[Attach YouTube / Loom / X public URL here]`  
+> **3-Minute Demo Video:** [Watch Owoda 2:13 Demo on YouTube](https://youtu.be/cbUShI06ZA0)  
 > **Live Product Website:** [useowoda.vercel.app](https://useowoda.vercel.app)  
 > **Live Devnet Anchor Program (`owoda_safelock`):** [`9b9JDAhacTsWhrXCJJoQN2dt3FfbjWtXB4qr868iktCn`](https://explorer.solana.com/address/9b9JDAhacTsWhrXCJJoQN2dt3FfbjWtXB4qr868iktCn?cluster=devnet)
 

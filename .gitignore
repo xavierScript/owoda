@@ -29,6 +29,3 @@ ios/build/
 *.log
 .DS_Store
 Thumbs.db
-
-# Local demo video production assets
-demo-assets/
