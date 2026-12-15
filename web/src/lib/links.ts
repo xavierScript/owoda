@@ -11,3 +11,7 @@ export const SAFELOCK_EXPLORER_URL =
 
 export const FEEDBACK_FORM_URL =
   process.env.NEXT_PUBLIC_FEEDBACK_URL || 'https://forms.gle/ujbvGA45rC83uyuT8'
+
+export const DEMO_VIDEO_URL = 'https://youtu.be/cbUShI06ZA0'
+
+export const X_ARTICLE_URL = 'https://x.com/xavierScript/status/2132919111495880931'

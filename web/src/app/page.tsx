@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { FeatureMarquee } from '@/components/feature-marquee'
 import { BuyerPhonePreview } from '@/components/phone-previews'
 import { StackedShowcase } from '@/components/stacked-showcase'
-import { APK_RELEASE_URL, GITHUB_REPO_URL } from '@/lib/links'
+import { APK_RELEASE_URL, DEMO_VIDEO_URL, GITHUB_REPO_URL } from '@/lib/links'
 
 export default function HomePage() {
   return (
@@ -35,11 +35,19 @@ export default function HomePage() {
               >
                 Download for Android →
               </a>
-              <Link
-                href="/about"
+              <a
+                href={DEMO_VIDEO_URL}
+                target="_blank"
+                rel="noopener noreferrer"
                 className="rounded-xl border border-[#E8EAE4] bg-white px-5 py-3 text-[13px] font-medium text-[#141A16] transition-colors hover:bg-[#F3F3EF]"
               >
-                How Owoda works
+                Watch 2:13 Demo
+              </a>
+              <Link
+                href="/about"
+                className="px-2 py-3 text-[13px] font-medium text-[#59645D] transition-colors hover:text-[#141A16]"
+              >
+                How Owoda works →
               </Link>
             </div>
 
@@ -475,7 +483,7 @@ export default function HomePage() {
 
           <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             <div className="border-t-2 border-[#0E5E45] pt-4">
-              <p className="text-xs font-medium text-[#0E5E45]">Available now (v1.1 Preview)</p>
+              <p className="text-xs font-medium text-[#0E5E45]">Available now (v1.1.1 Preview)</p>
               <p className="mt-1.5 text-sm font-medium text-[#141A16]">
                 Full Android App &amp; Sales Analytics
               </p>

@@ -23,9 +23,9 @@ services:
       - key: SOLANA_MAINNET_RPC_URL
         value: https://api.mainnet-beta.solana.com
       - key: SIWS_DOMAIN
-        value: owoda.app
+        value: useowoda.vercel.app
       - key: SIWS_URI
-        value: https://owoda.app
+        value: https://useowoda.vercel.app
       - key: ALLOWED_ORIGINS
         value: "*"
 
