@@ -30,7 +30,7 @@ Owoda is structured to submit directly to the **Solana dApp Store** (`https://pu
 | :--- | :--- | :--- |
 | App Icon | `dapp-store/assets/icon-512x512.png` | 512×512 PNG |
 | Feature Banner | `dapp-store/assets/banner-1200x600.png` | 1200×600 PNG |
-| Vertical Phone Screenshots (×4) | `dapp-store/assets/screenshot-1..4.png` | Add 4 real 1080p Android captures before portal upload |
+| Vertical Phone Screenshots (×4) | `dapp-store/assets/screenshot-1..4.png` | 1080×2264 PNG (real Android captures ready for portal upload) |
 
 ## Build & Publish Commands (Using `@solana-mobile/dapp-store-cli`)
 

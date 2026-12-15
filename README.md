@@ -24,7 +24,23 @@
 
 ## Screenshots
 
-> Add 3–4 crisp Android screenshots here before final submission (Buyer Home ₦ + Owoda Save, SafeLock On-Chain Vault, Token Safety Guard + FX Shield, Merchant SoundBox POS).
+| Personal Home (`₦` + Owoda Save) | Business POS & 7-Day Analytics | Verified 2-Phone POS Receipt | Naira FX Shield & Tokenized RWAs |
+| :---: | :---: | :---: | :---: |
+| <img src="dapp-store/assets/screenshot-1.png" width="210" alt="Owoda Personal Home in Naira with Owoda Save" /> | <img src="dapp-store/assets/screenshot-2.png" width="210" alt="Owoda Business Mode 7-Day Naira Sales Analytics" /> | <img src="dapp-store/assets/screenshot-3.png" width="210" alt="Owoda Live Verified Solana Pay POS Receipt and Push Notification" /> | <img src="dapp-store/assets/screenshot-4.png" width="210" alt="Owoda Naira FX Shield and Tokenized Stocks and Gold" /> |
+
+---
+
+## Verified On-Chain Transactions (Solana Devnet)
+
+Every core Solana flow in Owoda is live and independently verifiable on Solana Explorer:
+
+| Flow | Details | Solana Devnet Explorer |
+| :--- | :--- | :--- |
+| **2-Phone Live POS Checkout (Demo Video & Screenshot #3)** | `₦7,000` (`0.090388 SOL`) atomic merchant + `0.25%` fee split with `owoda:cmxnqmdbq000jez3fpdpuohto` memo | [`TUEjEgWV...kMAtZSvr`](https://explorer.solana.com/tx/TUEjEgWVycyks45hkF8M5wFF8BhJz9ksoUgXAQPNmwaRHP8KdrjWoSc2KSpM7NDzqvqL23dq8aUSziXkMAtZSvr?cluster=devnet) |
+| **Merchant POS Settlement (`₦5,000`)** | `0.063163 SOL` Solana Pay invoice settlement with `owoda:cmxlsex3x0004ez3fx92h6n2j` memo | [`4FT2Ckja...p2Gg4hLL`](https://explorer.solana.com/tx/4FT2CkjaEkob8DTPmA6XJUNs2HKjbRi5C53qNdDLdNonQeduWmM6RaVjv2piGxGtQNZLcWCV7v5qBZX2p2Gg4hLL?cluster=devnet) |
+| **Owoda Save — Anchor `CreateLock`** | Non-custodial time-locked SOL PDA vault created via `owoda_safelock` | [`458HCYec...ZpLijhMc`](https://explorer.solana.com/tx/458HCYec4NZo2ALuSU48RgsCbYuBPfKUt16BZuZqWKiceV83DPVcJkmEFwGoGy1Quk1tg2LFp9LhUt8fZpLijhMc?cluster=devnet) |
+| **Owoda Save — Anchor `WithdrawLock`** | Post-maturity full SOL + rent reclaim closing the SafeLock PDA | [`2X5YtfoX...YJFG1JKd`](https://explorer.solana.com/tx/2X5YtfoXk9yJnMDrJvQsKdeKwubFXJM9ER2pV19xM5zh7h5uogLTcP7LSzFmQ5VvqbkvJ2soBVvnkjhmYJFG1JKd?cluster=devnet) |
+| **Deployed Anchor Program (`owoda_safelock`)** | Program ID & on-chain Anchor IDL (`EHKtKLwr...oSVeEUrM8`) | [`9b9JDAha...r868iktCn`](https://explorer.solana.com/address/9b9JDAhacTsWhrXCJJoQN2dt3FfbjWtXB4qr868iktCn?cluster=devnet) |
 
 ---
 
